@@ -206,4 +206,58 @@ class ValidadorTest {
                 () -> Validador.validarLogin("", "clave1234"));
         assertEquals(Validador.MSG_LOGIN_VACIO, e.getMessage());
     }
+
+    /**
+     * Tipo de caso: LÍMITE Y ERROR.
+     * Requisito: RF-01.
+     *
+     * Verifica que validarRegistro rechace una contraseña de siete
+     * caracteres, uno menos que la longitud mínima de ocho.
+     * Si alguien quita la regla de longitud mínima, esta prueba falla.
+     *
+     * Resultado esperado: se lanza ValidacionException con
+     * MSG_PASSWORD_CORTA.
+     */
+    @Test
+    void registroConContrasenaDeSieteCaracteresFalla() {
+        ValidacionException e = assertThrows(ValidacionException.class,
+                () -> Validador.validarRegistro("Ana", "Pérez", "a@b.com", "1234567", "1234567"));
+        assertEquals(Validador.MSG_PASSWORD_CORTA, e.getMessage());
+    }
+
+    /**
+     * Tipo de caso: LÍMITE.
+     * Requisito: RF-01.
+     *
+     * Verifica el borde exacto de la regla de longitud mínima con
+     * esPasswordValida: 7 caracteres no es válida, 8 sí lo es,
+     * y un valor nulo no es válido.
+     *
+     * Resultado esperado: false, true y false respectivamente.
+     */
+    @Test
+    void esPasswordValidaRespetaMinimoDeOcho() {
+        assertEquals(8, Validador.PASSWORD_MINIMA);
+        assertFalse(Validador.esPasswordValida("1234567"));
+        assertTrue(Validador.esPasswordValida("12345678"));
+        assertFalse(Validador.esPasswordValida(null));
+    }
+
+    /**
+     * Tipo de caso: ERROR.
+     * Requisito: RF-01.
+     *
+     * Verifica que la longitud mínima se revise antes que la
+     * coincidencia: una contraseña corta y distinta de su
+     * confirmación se reporta como contraseña corta.
+     *
+     * Resultado esperado: se lanza ValidacionException con
+     * MSG_PASSWORD_CORTA.
+     */
+    @Test
+    void contrasenaCortaSeReportaAntesQueContrasenasDistintas() {
+        ValidacionException e = assertThrows(ValidacionException.class,
+                () -> Validador.validarRegistro("Ana", "Pérez", "a@b.com", "abc", "xyz"));
+        assertEquals(Validador.MSG_PASSWORD_CORTA, e.getMessage());
+    }
 }

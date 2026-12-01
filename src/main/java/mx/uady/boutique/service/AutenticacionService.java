@@ -32,7 +32,8 @@ public class AutenticacionService {
     /**
      * Registra un nuevo usuario.
      *
-     * @throws ValidacionException      campos obligatorios vacíos o contraseñas distintas
+     * @throws ValidacionException      campos obligatorios vacíos, contraseña de menos de 8 caracteres
+     *                                  o contraseñas distintas
      * @throws CorreoDuplicadoException el correo ya existe
      * @throws SQLException             falla de base de datos
      */

@@ -30,26 +30,44 @@ public class ProductoServlet extends HttpServlet {
         try {
             String id = request.getParameter("id");
             if (id != null && !id.isEmpty()) {
-                int numero;
-                try {
-                    numero = Integer.parseInt(id);
-                } catch (NumberFormatException e) {
-                    JsonUtil.enviar(response, 400, JsonUtil.error("Producto invalido"));
-                    return;
-                }
-                Producto p = servicio.detalle(numero);
-                if (p == null) {
-                    JsonUtil.enviar(response, 404, JsonUtil.error("Producto no encontrado"));
-                } else {
-                    JsonUtil.enviar(response, 200, p);
-                }
-                return;
+                enviarDetalle(id, response);
+            } else {
+                enviarLista(request, response);
             }
-            JsonUtil.enviar(response, 200,
-                    servicio.filtrar(request.getParameter("sucursal"), request.getParameter("talla")));
         } catch (SQLException e) {
             log("Error al leer el catalogo", e);
-            JsonUtil.enviar(response, 500, JsonUtil.error("No se pudo cargar el catalogo"));
+            JsonUtil.enviar(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
+                    JsonUtil.error("No se pudo cargar el catalogo"));
+        }
+    }
+
+    /** Lista filtrada por los parámetros sucursal y talla. */
+    private void enviarLista(HttpServletRequest request, HttpServletResponse response)
+            throws SQLException, IOException {
+        JsonUtil.enviar(response, HttpServletResponse.SC_OK,
+                servicio.filtrar(request.getParameter("sucursal"), request.getParameter("talla")));
+    }
+
+    /** Detalle de un producto: 400 si el id no es número, 404 si no existe. */
+    private void enviarDetalle(String id, HttpServletResponse response) throws SQLException, IOException {
+        Integer numero = aEntero(id);
+        if (numero == null) {
+            JsonUtil.enviar(response, HttpServletResponse.SC_BAD_REQUEST, JsonUtil.error("Producto invalido"));
+            return;
+        }
+        Producto producto = servicio.detalle(numero);
+        if (producto == null) {
+            JsonUtil.enviar(response, HttpServletResponse.SC_NOT_FOUND, JsonUtil.error("Producto no encontrado"));
+        } else {
+            JsonUtil.enviar(response, HttpServletResponse.SC_OK, producto);
+        }
+    }
+
+    private static Integer aEntero(String texto) {
+        try {
+            return Integer.parseInt(texto);
+        } catch (NumberFormatException e) {
+            return null;
         }
     }
 }

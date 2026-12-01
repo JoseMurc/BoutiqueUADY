@@ -1,144 +1,64 @@
 package mx.uady.boutique.service;
 
 import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
-import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import mx.uady.boutique.dao.CarritoDAO;
 import mx.uady.boutique.dao.ConexionBD;
+import mx.uady.boutique.dao.InventarioDAO;
+import mx.uady.boutique.dao.PedidoDAO;
+import mx.uady.boutique.dao.SucursalDAO;
 import mx.uady.boutique.exception.ExistenciasInsuficientesException;
 import mx.uady.boutique.exception.ValidacionException;
 import mx.uady.boutique.model.DetallePedido;
+import mx.uady.boutique.model.EstadoPedido;
 import mx.uady.boutique.model.Pedido;
+import mx.uady.boutique.model.Sucursal;
 
-/** Confirmación de pedidos: convierte el carrito del usuario en un pedido y descuenta el inventario. */
+/**
+ * Confirmación de pedidos: convierte el carrito del usuario en un pedido y descuenta el inventario.
+ * El servicio solo coordina los pasos; el SQL vive en los DAO (refactorizaciones 1, 2 y 3).
+ */
 public class PedidoService {
+
+    public static final String MSG_SUCURSAL_INVALIDA = "Selecciona una sucursal válida.";
+    public static final String MSG_CARRITO_VACIO = "Tu carrito está vacío.";
+
+    private final SucursalDAO sucursalDAO;
+    private final CarritoDAO carritoDAO;
+    private final InventarioDAO inventarioDAO;
+    private final PedidoDAO pedidoDAO;
+
+    public PedidoService() {
+        this(new SucursalDAO(), new CarritoDAO(), new InventarioDAO(), new PedidoDAO());
+    }
+
+    public PedidoService(SucursalDAO sucursalDAO, CarritoDAO carritoDAO,
+                         InventarioDAO inventarioDAO, PedidoDAO pedidoDAO) {
+        this.sucursalDAO = sucursalDAO;
+        this.carritoDAO = carritoDAO;
+        this.inventarioDAO = inventarioDAO;
+        this.pedidoDAO = pedidoDAO;
+    }
 
     /**
      * Confirma el pedido del usuario en la sucursal indicada. Todo ocurre en una sola transacción:
      * si falta existencia de cualquier producto no se descuenta nada ni se crea el pedido.
+     *
+     * @return el pedido creado con su ID global y su número de pedido personal
      */
     public Pedido confirmarPedido(int idUsuario, int idSucursal)
             throws SQLException, ValidacionException, ExistenciasInsuficientesException {
         Connection con = ConexionBD.obtenerConexion();
         try {
             con.setAutoCommit(false);
-
-            // 1. validar la sucursal
-            String nombreSucursal = null;
-            PreparedStatement ps = con.prepareStatement(
-                    "SELECT nombre FROM sucursales WHERE id_sucursal = ? AND activa = 1");
-            ps.setInt(1, idSucursal);
-            ResultSet rs = ps.executeQuery();
-            if (rs.next()) {
-                nombreSucursal = rs.getString(1);
-            }
-            rs.close();
-            ps.close();
-            if (nombreSucursal == null) {
-                throw new ValidacionException("Selecciona una sucursal válida.");
-            }
-
-            // 2. leer el carrito con los precios actuales de la base
-            List<DetallePedido> detalles = new ArrayList<>();
-            ps = con.prepareStatement("SELECT p.id_producto, p.nombre, d.talla, d.cantidad, p.precio "
-                    + "FROM carritos c JOIN detalle_carrito d ON d.id_carrito = c.id_carrito "
-                    + "JOIN productos p ON p.id_producto = d.id_producto "
-                    + "WHERE c.id_usuario = ? AND p.activo = 1 ORDER BY d.orden");
-            ps.setInt(1, idUsuario);
-            rs = ps.executeQuery();
-            while (rs.next()) {
-                DetallePedido d = new DetallePedido();
-                d.setIdProducto(rs.getInt(1));
-                d.setNombre(rs.getString(2));
-                d.setTalla(rs.getString(3));
-                d.setCantidad(rs.getInt(4));
-                d.setPrecioUnitario(rs.getDouble(5));
-                detalles.add(d);
-            }
-            rs.close();
-            ps.close();
-            if (detalles.size() == 0) {
-                throw new ValidacionException("Tu carrito está vacío.");
-            }
-
-            // 3. revisar y descontar existencias (bloquea las filas para evitar ventas dobles)
-            double total = 0;
-            for (DetallePedido d : detalles) {
-                ps = con.prepareStatement("SELECT existencias FROM inventario "
-                        + "WHERE id_producto = ? AND id_sucursal = ? AND talla = ? FOR UPDATE");
-                ps.setInt(1, d.getIdProducto());
-                ps.setInt(2, idSucursal);
-                ps.setString(3, d.getTalla());
-                rs = ps.executeQuery();
-                int existencias = 0;
-                if (rs.next()) {
-                    existencias = rs.getInt(1);
-                }
-                rs.close();
-                ps.close();
-                if (existencias < d.getCantidad()) {
-                    String t = d.getTalla().isEmpty() ? "" : " talla " + d.getTalla();
-                    throw new ExistenciasInsuficientesException("No hay existencias suficientes de "
-                            + d.getNombre() + t + " en la sucursal " + nombreSucursal
-                            + " (disponibles: " + existencias + ").");
-                }
-                ps = con.prepareStatement("UPDATE inventario SET existencias = existencias - ? "
-                        + "WHERE id_producto = ? AND id_sucursal = ? AND talla = ?");
-                ps.setInt(1, d.getCantidad());
-                ps.setInt(2, d.getIdProducto());
-                ps.setInt(3, idSucursal);
-                ps.setString(4, d.getTalla());
-                ps.executeUpdate();
-                ps.close();
-                total = total + d.getPrecioUnitario() * d.getCantidad();
-            }
-
-            // 4. crear el pedido y sus renglones
-            ps = con.prepareStatement("INSERT INTO pedidos (id_usuario, id_sucursal, total, estado) "
-                    + "VALUES (?, ?, ?, 'pendiente')", Statement.RETURN_GENERATED_KEYS);
-            ps.setInt(1, idUsuario);
-            ps.setInt(2, idSucursal);
-            ps.setDouble(3, total);
-            ps.executeUpdate();
-            rs = ps.getGeneratedKeys();
-            rs.next();
-            int idPedido = rs.getInt(1);
-            rs.close();
-            ps.close();
-            for (DetallePedido d : detalles) {
-                ps = con.prepareStatement("INSERT INTO detalle_pedido "
-                        + "(id_pedido, id_producto, talla, cantidad, precio_unitario) VALUES (?, ?, ?, ?, ?)");
-                ps.setInt(1, idPedido);
-                ps.setInt(2, d.getIdProducto());
-                ps.setString(3, d.getTalla());
-                ps.setInt(4, d.getCantidad());
-                ps.setDouble(5, d.getPrecioUnitario());
-                ps.executeUpdate();
-                ps.close();
-            }
-
-            // 5. vaciar el carrito
-            ps = con.prepareStatement("DELETE d FROM detalle_carrito d "
-                    + "JOIN carritos c ON c.id_carrito = d.id_carrito WHERE c.id_usuario = ?");
-            ps.setInt(1, idUsuario);
-            ps.executeUpdate();
-            ps.close();
-
+            Sucursal sucursal = validarSucursal(con, idSucursal);
+            List<DetallePedido> detalles = leerCarrito(con, idUsuario);
+            descontarExistencias(con, sucursal, detalles);
+            Pedido pedido = insertarPedido(con, idUsuario, sucursal, detalles);
+            vaciarCarrito(con, idUsuario);
             con.commit();
-
-            Pedido pedido = new Pedido();
-            pedido.setIdPedido(idPedido);
-            pedido.setIdUsuario(idUsuario);
-            pedido.setIdSucursal(idSucursal);
-            pedido.setSucursal(nombreSucursal);
-            pedido.setFecha(new Date());
-            pedido.setTotal(total);
-            pedido.setEstado("pendiente");
-            pedido.setDetalles(detalles);
             return pedido;
         } catch (SQLException | ValidacionException | ExistenciasInsuficientesException | RuntimeException e) {
             con.rollback();
@@ -146,5 +66,73 @@ public class PedidoService {
         } finally {
             con.close();
         }
+    }
+
+    /** Paso 1: la sucursal debe existir y estar activa. */
+    private Sucursal validarSucursal(Connection con, int idSucursal) throws SQLException, ValidacionException {
+        Sucursal sucursal = sucursalDAO.buscarActiva(con, idSucursal);
+        if (sucursal == null) {
+            throw new ValidacionException(MSG_SUCURSAL_INVALIDA);
+        }
+        return sucursal;
+    }
+
+    /** Paso 2: el carrito con los precios actuales de la base; no puede estar vacío. */
+    private List<DetallePedido> leerCarrito(Connection con, int idUsuario) throws SQLException, ValidacionException {
+        List<DetallePedido> detalles = carritoDAO.leerParaPedido(con, idUsuario);
+        if (detalles.isEmpty()) {
+            throw new ValidacionException(MSG_CARRITO_VACIO);
+        }
+        return detalles;
+    }
+
+    /** Paso 3: revisa y descuenta las existencias de cada renglón (filas bloqueadas). */
+    private void descontarExistencias(Connection con, Sucursal sucursal, List<DetallePedido> detalles)
+            throws SQLException, ExistenciasInsuficientesException {
+        for (DetallePedido d : detalles) {
+            int existencias = inventarioDAO.existenciasBloqueadas(con, d.getIdProducto(), sucursal.getId(), d.getTalla());
+            if (existencias < d.getCantidad()) {
+                throw new ExistenciasInsuficientesException(mensajeSinExistencias(d, sucursal.getNombre(), existencias));
+            }
+            inventarioDAO.descontar(con, d.getIdProducto(), sucursal.getId(), d.getTalla(), d.getCantidad());
+        }
+    }
+
+    /** Paso 4: crea el pedido (estado pendiente) con el siguiente número personal del usuario. */
+    private Pedido insertarPedido(Connection con, int idUsuario, Sucursal sucursal, List<DetallePedido> detalles)
+            throws SQLException {
+        Pedido pedido = new Pedido();
+        pedido.setIdUsuario(idUsuario);
+        pedido.setNumeroUsuario(pedidoDAO.siguienteNumeroDeUsuario(con, idUsuario));
+        pedido.setIdSucursal(sucursal.getId());
+        pedido.setSucursal(sucursal.getNombre());
+        pedido.setDatosSucursal(sucursal);
+        pedido.setFecha(new Date());
+        pedido.setTotal(calcularTotal(detalles));
+        pedido.setEstado(EstadoPedido.PENDIENTE.valor());
+        pedido.setDetalles(detalles);
+        pedido.setIdPedido(pedidoDAO.insertar(con, pedido));
+        return pedido;
+    }
+
+    /** Paso 5: el carrito queda vacío después de comprar. */
+    private void vaciarCarrito(Connection con, int idUsuario) throws SQLException {
+        carritoDAO.vaciar(con, idUsuario);
+    }
+
+    /** Suma de cantidad × precio unitario de todos los renglones. */
+    static double calcularTotal(List<DetallePedido> detalles) {
+        double total = 0;
+        for (DetallePedido d : detalles) {
+            total += d.getPrecioUnitario() * d.getCantidad();
+        }
+        return total;
+    }
+
+    /** Mensaje cuando no alcanzan las existencias de un renglón. */
+    static String mensajeSinExistencias(DetallePedido d, String sucursal, int existencias) {
+        String talla = d.getTalla() == null || d.getTalla().isEmpty() ? "" : " talla " + d.getTalla();
+        return "No hay existencias suficientes de " + d.getNombre() + talla + " en la sucursal " + sucursal
+                + " (disponibles: " + existencias + ").";
     }
 }

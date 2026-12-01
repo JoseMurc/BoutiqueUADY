@@ -6,7 +6,7 @@ import java.util.Map;
 /** Pedidos por estado y total vendido (sin cancelados) de una sucursal o de todas. */
 public class ResumenVentas {
 
-    public static final String[] ESTADOS = {"pendiente", "listo para recoger", "entregado", "cancelado"};
+    public static final String[] ESTADOS = EstadoPedido.valores();
 
     private int pedidos;
     private double ventas;
@@ -26,14 +26,9 @@ public class ResumenVentas {
 
     public Map<String, Integer> getPorEstado() { return porEstado; }
 
-    public int pendientes() { return porEstado.getOrDefault("pendiente", 0); }
+    public int pendientes() { return porEstado.getOrDefault(EstadoPedido.PENDIENTE.valor(), 0); }
 
     public static boolean esEstadoValido(String estado) {
-        for (String e : ESTADOS) {
-            if (e.equals(estado)) {
-                return true;
-            }
-        }
-        return false;
+        return EstadoPedido.esValido(estado);
     }
 }

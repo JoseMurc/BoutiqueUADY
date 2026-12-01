@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import mx.uady.boutique.model.DetallePedido;
 import mx.uady.boutique.model.ItemCarrito;
 
 /**
@@ -107,6 +108,42 @@ public class CarritoDAO {
                 con.rollback();
                 throw e;
             }
+        }
+    }
+
+    /**
+     * Renglones del carrito con el nombre y el precio ACTUALES de la tabla productos,
+     * leídos dentro de la transacción del pedido. Los productos inactivos se omiten.
+     */
+    public List<DetallePedido> leerParaPedido(Connection con, int idUsuario) throws SQLException {
+        String sql = "SELECT p.id_producto, p.nombre, d.talla, d.cantidad, p.precio "
+                + "FROM carritos c JOIN detalle_carrito d ON d.id_carrito = c.id_carrito "
+                + "JOIN productos p ON p.id_producto = d.id_producto "
+                + "WHERE c.id_usuario = ? AND p.activo = 1 ORDER BY d.orden";
+        List<DetallePedido> detalles = new ArrayList<>();
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idUsuario);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    DetallePedido d = new DetallePedido();
+                    d.setIdProducto(rs.getInt(1));
+                    d.setNombre(rs.getString(2));
+                    d.setTalla(rs.getString(3));
+                    d.setCantidad(rs.getInt(4));
+                    d.setPrecioUnitario(rs.getDouble(5));
+                    detalles.add(d);
+                }
+            }
+        }
+        return detalles;
+    }
+
+    /** Vacía el carrito del usuario dentro de la transacción del pedido. */
+    public void vaciar(Connection con, int idUsuario) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement("DELETE d FROM detalle_carrito d "
+                + "JOIN carritos c ON c.id_carrito = d.id_carrito WHERE c.id_usuario = ?")) {
+            ps.setInt(1, idUsuario);
+            ps.executeUpdate();
         }
     }
 

@@ -25,6 +25,8 @@ import mx.uady.boutique.util.JsonUtil;
  *   <li>POST /api/pedidos  {"idSucursal": 1} : confirma el carrito como pedido.</li>
  *   <li>GET  /api/pedidos : historial de pedidos del usuario.</li>
  * </ul>
+ * Cada pedido tiene un ID global ({@code idPedido}) y un número personal del cliente
+ * ({@code numeroUsuario}: su primer pedido es el 1).
  */
 @WebServlet("/api/pedidos")
 public class PedidoServlet extends HttpServlet {
@@ -38,7 +40,7 @@ public class PedidoServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
-        int idUsuario = ((Number) request.getSession(false).getAttribute(SesionUtil.USUARIO_ID)).intValue();
+        int idUsuario = SesionUtil.idUsuario(request);
         int idSucursal = 0;
         try {
             JsonObject json = gson.fromJson(request.getReader(), JsonObject.class);
@@ -46,7 +48,7 @@ public class PedidoServlet extends HttpServlet {
                 idSucursal = json.get("idSucursal").getAsInt();
             }
         } catch (JsonParseException | NumberFormatException | IllegalStateException | UnsupportedOperationException e) {
-            JsonUtil.enviar(response, 400, JsonUtil.error("Datos invalidos"));
+            JsonUtil.enviar(response, HttpServletResponse.SC_BAD_REQUEST, JsonUtil.error("Datos invalidos"));
             return;
         }
         try {
@@ -54,28 +56,30 @@ public class PedidoServlet extends HttpServlet {
             Map<String, Object> respuesta = new LinkedHashMap<>();
             respuesta.put("ok", true);
             respuesta.put("idPedido", pedido.getIdPedido());
+            respuesta.put("numeroUsuario", pedido.getNumeroUsuario());
             respuesta.put("total", pedido.getTotal());
             respuesta.put("sucursal", pedido.getSucursal());
-            JsonUtil.enviar(response, 200, respuesta);
+            respuesta.put("datosSucursal", pedido.getDatosSucursal());
+            JsonUtil.enviar(response, HttpServletResponse.SC_OK, respuesta);
         } catch (ValidacionException e) {
-            JsonUtil.enviar(response, 400, JsonUtil.error(e.getMessage()));
+            JsonUtil.enviar(response, HttpServletResponse.SC_BAD_REQUEST, JsonUtil.error(e.getMessage()));
         } catch (ExistenciasInsuficientesException e) {
-            JsonUtil.enviar(response, 409, JsonUtil.error(e.getMessage()));
+            JsonUtil.enviar(response, HttpServletResponse.SC_CONFLICT, JsonUtil.error(e.getMessage()));
         } catch (SQLException e) {
             log("Error al confirmar el pedido", e);
-            JsonUtil.enviar(response, 500, JsonUtil.error("No se pudo confirmar el pedido"));
+            JsonUtil.enviar(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, JsonUtil.error("No se pudo confirmar el pedido"));
         }
     }
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        int idUsuario = ((Number) request.getSession(false).getAttribute(SesionUtil.USUARIO_ID)).intValue();
+        int idUsuario = SesionUtil.idUsuario(request);
         try {
-            JsonUtil.enviar(response, 200, pedidoDAO.listarDeUsuario(idUsuario));
+            JsonUtil.enviar(response, HttpServletResponse.SC_OK, pedidoDAO.listarDeUsuario(idUsuario));
         } catch (SQLException e) {
             log("Error al leer los pedidos", e);
-            JsonUtil.enviar(response, 500, JsonUtil.error("No se pudieron cargar los pedidos"));
+            JsonUtil.enviar(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, JsonUtil.error("No se pudieron cargar los pedidos"));
         }
     }
 }

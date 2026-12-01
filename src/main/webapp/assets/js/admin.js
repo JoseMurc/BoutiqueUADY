@@ -93,7 +93,7 @@ const Admin = (() => {
         const correo = form.elements['correo'];
         if (correo && correo.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.value)) { alert('El correo no es válido.'); correo.focus(); return false; }
         const pass = form.elements['password'];
-        if (pass && pass.value.length > 0 && pass.value.length < 6) { alert('La contraseña debe tener al menos 6 caracteres.'); pass.focus(); return false; }
+        if (pass && pass.value.length > 0 && pass.value.length < 8) { alert('La contraseña debe tener al menos 8 caracteres.'); pass.focus(); return false; }
         return true;
     };
 
@@ -104,5 +104,19 @@ const Admin = (() => {
         return e;
     };
 
-    return { get, post, iniciar, validar, h, dinero, cap, el, ESTADOS, TALLAS, sesion: () => sesion };
+    // Propiedades escritas como "nombre: valor": NetBeans marca error con la forma corta { get, ... }
+    // porque confunde "get" con la palabra de los getters
+    return {
+        get: get,
+        post: post,
+        iniciar: iniciar,
+        validar: validar,
+        h: h,
+        dinero: dinero,
+        cap: cap,
+        el: el,
+        ESTADOS: ESTADOS,
+        TALLAS: TALLAS,
+        sesion: () => sesion
+    };
 })();

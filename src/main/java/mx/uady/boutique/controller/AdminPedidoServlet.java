@@ -8,8 +8,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.Map;
-import mx.uady.boutique.dao.AdminDAO;
-import mx.uady.boutique.model.ResumenVentas;
+import mx.uady.boutique.dao.PedidoAdminDAO;
+import mx.uady.boutique.dao.ReporteDAO;
+import mx.uady.boutique.exception.CambioEstadoException;
+import mx.uady.boutique.model.EstadoPedido;
 import mx.uady.boutique.util.JsonUtil;
 
 /**
@@ -21,7 +23,8 @@ import mx.uady.boutique.util.JsonUtil;
 public class AdminPedidoServlet extends AdminServletBase {
 
     private static final long serialVersionUID = 1L;
-    private final AdminDAO dao = new AdminDAO();
+    private final PedidoAdminDAO pedidoDAO = new PedidoAdminDAO();
+    private final ReporteDAO reporteDAO = new ReporteDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -30,19 +33,16 @@ public class AdminPedidoServlet extends AdminServletBase {
             return;
         }
         int idSuc = AdminSesion.sucursal(request);
-        String estado = request.getParameter("estado");
-        if (estado != null && !ResumenVentas.esEstadoValido(estado)) {
-            estado = null;
-        }
+        EstadoPedido estado = EstadoPedido.desde(request.getParameter("estado"));
         try {
             Map<String, Object> m = mapa();
             m.put("sucursal", AdminSesion.sucursalNombre(request));
-            m.put("resumen", dao.resumenVentas(idSuc));
-            m.put("pedidos", dao.pedidosDeSucursal(idSuc, estado, 0));
+            m.put("resumen", reporteDAO.resumenVentas(idSuc));
+            m.put("pedidos", pedidoDAO.pedidosDeSucursal(idSuc, estado, 0));
             JsonUtil.enviar(response, HttpServletResponse.SC_OK, m);
         } catch (SQLException e) {
             log("Error al leer pedidos", e);
-            error(response, 500, "No se pudieron cargar los pedidos.");
+            error(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "No se pudieron cargar los pedidos.");
         }
     }
 
@@ -54,21 +54,19 @@ public class AdminPedidoServlet extends AdminServletBase {
         }
         JsonObject json = leerJson(request);
         int idPedido = entero(json, "idPedido");
-        String estado = texto(json, "estado");
-        if (!ResumenVentas.esEstadoValido(estado)) {
-            error(response, 400, "Estado no válido.");
+        EstadoPedido estado = EstadoPedido.desde(texto(json, "estado"));
+        if (estado == null) {
+            error(response, HttpServletResponse.SC_BAD_REQUEST, "Estado no válido.");
             return;
         }
         try {
-            String fallo = dao.cambiarEstado(idPedido, AdminSesion.sucursal(request), estado);
-            if (fallo != null) {
-                error(response, 400, fallo);
-            } else {
-                ok(response, "Pedido #" + idPedido + " ahora está: " + estado + ".");
-            }
+            pedidoDAO.cambiarEstado(idPedido, AdminSesion.sucursal(request), estado);
+            ok(response, "Pedido con ID " + idPedido + " ahora está: " + estado.valor() + ".");
+        } catch (CambioEstadoException e) {
+            error(response, HttpServletResponse.SC_BAD_REQUEST, e.getMessage());
         } catch (SQLException e) {
             log("Error al cambiar estado", e);
-            error(response, 500, "No se pudo cambiar el estado.");
+            error(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "No se pudo cambiar el estado.");
         }
     }
 }

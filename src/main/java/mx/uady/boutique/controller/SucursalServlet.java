@@ -10,7 +10,10 @@ import java.sql.SQLException;
 import mx.uady.boutique.dao.SucursalDAO;
 import mx.uady.boutique.util.JsonUtil;
 
-/** GET /api/sucursales : sucursales activas. */
+/**
+ * GET /api/sucursales : sucursales activas con dirección, enlace de Google Maps, horario y pagos
+ * (el carrito los muestra al elegir dónde recoger el pedido).
+ */
 @WebServlet("/api/sucursales")
 public class SucursalServlet extends HttpServlet {
 
@@ -21,10 +24,10 @@ public class SucursalServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         try {
-            JsonUtil.enviar(response, 200, dao.listarActivas());
+            JsonUtil.enviar(response, HttpServletResponse.SC_OK, dao.listarActivas());
         } catch (SQLException e) {
             log("Error al leer las sucursales", e);
-            JsonUtil.enviar(response, 500, JsonUtil.error("No se pudieron cargar las sucursales"));
+            JsonUtil.enviar(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, JsonUtil.error("No se pudieron cargar las sucursales"));
         }
     }
 }

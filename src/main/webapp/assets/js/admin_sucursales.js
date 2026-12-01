@@ -9,7 +9,16 @@ document.addEventListener('DOMContentLoaded', async () => {
             const tr = cuerpo.insertRow();
             if (!s.activa) { tr.className = 'inactivo'; }
             tr.insertCell().textContent = s.id;
-            tr.insertCell().textContent = s.nombre;
+            const cn = tr.insertCell();
+            cn.textContent = s.nombre;
+            if (s.direccion) {
+                // Dirección como enlace a Google Maps (si se capturó)
+                const dir = s.urlMapa ? Admin.el('a', '', s.direccion) : Admin.el('span', '', s.direccion);
+                if (s.urlMapa) { dir.href = s.urlMapa; dir.target = '_blank'; dir.rel = 'noopener'; }
+                const sm = Admin.el('small', ''); sm.appendChild(dir);
+                cn.append(document.createElement('br'), sm);
+                if (s.horario) { cn.append(document.createElement('br'), Admin.el('small', '', s.horario)); }
+            }
             tr.insertCell().textContent = s.activa ? 'Activa' : 'Inactiva';
             const ca = tr.insertCell();
             if (s.admins) { ca.textContent = s.admins; } else { ca.appendChild(Admin.el('small', '', 'Sin administrador')); }
@@ -31,7 +40,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!Admin.validar(form)) { return; }
-        if (await Admin.post('sucursales', { accion: 'crear', nombre: form.nombre.value.trim() }, '¿Agregar esta sucursal?')) { form.reset(); cargar(); }
+        if (await Admin.post('sucursales', { accion: 'crear', nombre: form.nombre.value.trim(), campus: form.campus.value.trim(),
+            direccion: form.direccion.value.trim(), urlMapa: form.urlMapa.value.trim(), horario: form.horario.value.trim() }, '¿Agregar esta sucursal?')) { form.reset(); cargar(); }
     });
     cargar();
 });

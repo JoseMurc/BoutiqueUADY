@@ -20,8 +20,8 @@ import mx.uady.boutique.util.JsonUtil;
  *   <li>GET  /api/carrito: devuelve en JSON el carrito del usuario con sesión.</li>
  *   <li>POST /api/carrito: reemplaza el carrito del usuario con el JSON recibido.</li>
  * </ul>
- * Los precios llegan desde el navegador (igual que en la versión 1.5); al confirmar pedidos
- * reales habrá que volver a leerlos desde la tabla de productos.
+ * La ruta está protegida por {@code filter/AutenticacionFilter} (401 sin sesión).
+ * Al confirmar el pedido los precios se vuelven a leer de la tabla de productos.
  */
 @WebServlet("/api/carrito")
 public class CarritoServlet extends HttpServlet {
@@ -31,26 +31,19 @@ public class CarritoServlet extends HttpServlet {
     private final CarritoService servicio = new CarritoService();
     private final Gson gson = new Gson();
 
+    /** GET: carrito del usuario. La sesión ya la verificó AutenticacionFilter (refactorización 8). */
     @Override
-    protected void service(HttpServletRequest request, HttpServletResponse response)
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        leer(response, SesionUtil.idUsuario(request));
+    }
+
+    /** POST: reemplaza el carrito del usuario con el JSON recibido. */
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
-
-        // Solo usuarios con sesión iniciada
-        if (!SesionUtil.haySesion(request)) {
-            JsonUtil.enviar(response, HttpServletResponse.SC_UNAUTHORIZED, JsonUtil.error("Sin sesion"));
-            return;
-        }
-        int idUsuario = ((Number) request.getSession(false).getAttribute(SesionUtil.USUARIO_ID)).intValue();
-
-        String metodo = request.getMethod();
-        if ("GET".equals(metodo)) {
-            leer(response, idUsuario);
-        } else if ("POST".equals(metodo)) {
-            guardar(request, response, idUsuario);
-        } else {
-            JsonUtil.enviar(response, 405, JsonUtil.error("Metodo no permitido"));
-        }
+        guardar(request, response, SesionUtil.idUsuario(request));
     }
 
     private void leer(HttpServletResponse response, int idUsuario) throws IOException {

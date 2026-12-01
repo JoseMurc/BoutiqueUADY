@@ -6,11 +6,16 @@ import java.util.List;
 
 public class Pedido {
 
+    /** ID global del pedido (único en toda la tienda). */
     private int idPedido;
+    /** Número de pedido personal del cliente: su primer pedido es el 1, el segundo el 2... */
+    private int numeroUsuario;
     private int idUsuario;
     private String cliente;
     private int idSucursal;
     private String sucursal;
+    /** Dirección, horario y pagos de la sucursal (solo se llena para el comprobante). */
+    private Sucursal datosSucursal;
     private Date fecha;
     private double total;
     private String estado;
@@ -21,6 +26,9 @@ public class Pedido {
 
     public int getIdPedido() { return idPedido; }
     public void setIdPedido(int idPedido) { this.idPedido = idPedido; }
+
+    public int getNumeroUsuario() { return numeroUsuario; }
+    public void setNumeroUsuario(int numeroUsuario) { this.numeroUsuario = numeroUsuario; }
 
     public int getIdUsuario() { return idUsuario; }
     public void setIdUsuario(int idUsuario) { this.idUsuario = idUsuario; }
@@ -33,6 +41,9 @@ public class Pedido {
 
     public String getSucursal() { return sucursal; }
     public void setSucursal(String sucursal) { this.sucursal = sucursal; }
+
+    public Sucursal getDatosSucursal() { return datosSucursal; }
+    public void setDatosSucursal(Sucursal datosSucursal) { this.datosSucursal = datosSucursal; }
 
     public Date getFecha() { return fecha; }
     public void setFecha(Date fecha) { this.fecha = fecha; }

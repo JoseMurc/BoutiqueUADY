@@ -28,6 +28,14 @@ public final class SesionUtil {
         return sesion != null && sesion.getAttribute(USUARIO_ID) != null;
     }
 
+    /**
+     * Id del usuario con sesión. Las rutas privadas ya pasaron por AutenticacionFilter,
+     * así que la sesión existe (refactorización 9: antes cada servlet repetía este cast).
+     */
+    public static int idUsuario(HttpServletRequest request) {
+        return ((Number) request.getSession(false).getAttribute(USUARIO_ID)).intValue();
+    }
+
     /** Indica si el navegador ya envió la cookie del saludo. */
     static boolean hayCookieNombre(HttpServletRequest request) {
         Cookie[] cookies = request.getCookies();

@@ -12,6 +12,7 @@ import mx.uady.boutique.exception.CorreoDuplicadoException;
 import mx.uady.boutique.exception.CredencialesInvalidasException;
 import mx.uady.boutique.exception.ValidacionException;
 import mx.uady.boutique.model.Usuario;
+import mx.uady.boutique.util.Validador;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +20,8 @@ import org.junit.jupiter.api.Test;
  * Pruebas unitarias del servicio de autenticación.
  *
  * Verifica las reglas de negocio correspondientes al registro
- * de usuarios (RF-01) y al inicio de sesión (RF-02).
+ * de usuarios (RF-01) y al inicio de sesión (RF-02), incluida la
+ * longitud mínima de 8 caracteres de la contraseña.
  *
  * Incluye casos normales, casos límite y casos de error.
  * Utiliza un DAO en memoria para evitar la dependencia
@@ -114,8 +116,10 @@ class AutenticacionServiceTest {
      */
     @Test
     void registroConContrasenasDistintasLanzaValidacion() {
-        assertThrows(ValidacionException.class,
+        ValidacionException e = assertThrows(ValidacionException.class,
                 () -> servicio.registrar("Ana", "Pérez", "ana@uady.mx", "", "clave1234", "distinta"));
+        assertEquals(Validador.MSG_PASSWORDS_DISTINTAS, e.getMessage());
+        assertTrue(dao.usuarios.isEmpty());
     }
 
     /**
@@ -185,7 +189,27 @@ class AutenticacionServiceTest {
      */
     @Test
     void loginConCamposVaciosLanzaValidacion() {
-        assertThrows(ValidacionException.class, () -> servicio.iniciarSesion("", ""));
+        ValidacionException e = assertThrows(ValidacionException.class, () -> servicio.iniciarSesion("", ""));
+        assertEquals(Validador.MSG_LOGIN_VACIO, e.getMessage());
+    }
+
+    /**
+     * Tipo de caso: LÍMITE Y ERROR.
+     * Requisito: RF-01.
+     *
+     * Verifica que el registro rechace una contraseña de siete
+     * caracteres (uno menos que el mínimo de ocho). Antes esta regla
+     * solo existía en validacion.js y el servicio aceptaba la contraseña.
+     *
+     * Resultado esperado: se lanza ValidacionException con el mensaje
+     * de contraseña corta y no se guarda ningún usuario.
+     */
+    @Test
+    void registroConContrasenaDeSieteCaracteresLanzaValidacion() {
+        ValidacionException e = assertThrows(ValidacionException.class,
+                () -> servicio.registrar("Ana", "Pérez", "ana@uady.mx", "", "clave12", "clave12"));
+        assertEquals(Validador.MSG_PASSWORD_CORTA, e.getMessage());
+        assertTrue(dao.usuarios.isEmpty());
     }
 
     /**
@@ -199,15 +223,15 @@ class AutenticacionServiceTest {
      * Resultado esperado: el usuario se registra correctamente.
      */
     @Test
-    void registroConContrasenaDeOchoCaracteresEsValido()
-        throws Exception {
-            servicio.registrar("Ana", "Pérez", "ana@uady.mx","", "clave123", "clave123");
-            assertEquals(1, dao.usuarios.size());
-            assertEquals("ana@uady.mx", dao.usuarios.get(0).getCorreo());
-            assertNotEquals("clave123", dao.usuarios.get(0).getPasswordHash());
-        }
+    void registroConContrasenaDeOchoCaracteresEsValido() throws Exception {
+        assertEquals(Validador.PASSWORD_MINIMA, "clave123".length());
+        servicio.registrar("Ana", "Pérez", "ana@uady.mx", "", "clave123", "clave123");
+        assertEquals(1, dao.usuarios.size());
+        assertEquals("ana@uady.mx", dao.usuarios.get(0).getCorreo());
+        assertNotEquals("clave123", dao.usuarios.get(0).getPasswordHash());
+    }
 
-/**
+    /**
      * Tipo de caso: ERROR.
      * Requisito: RF-01.
      *
@@ -219,8 +243,9 @@ class AutenticacionServiceTest {
      */
     @Test
     void registroConContrasenaVaciaLanzaValidacion() {
-        assertThrows(ValidacionException.class,
+        ValidacionException e = assertThrows(ValidacionException.class,
                 () -> servicio.registrar("Ana", "Pérez", "ana@uady.mx", "", "", ""));
+        assertEquals(Validador.MSG_CAMPOS_OBLIGATORIOS, e.getMessage());
         assertTrue(dao.usuarios.isEmpty());
     }
 
