@@ -4,18 +4,25 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import mx.uady.boutique.model.DetallePedido;
 import mx.uady.boutique.model.Pedido;
+import mx.uady.boutique.model.Sucursal;
 
-/** Consultas de pedidos ya confirmados (la creación está en PedidoService). */
+/**
+ * Acceso a las tablas {@code pedidos} y {@code detalle_pedido}.
+ * Los métodos que reciben una {@link Connection} trabajan dentro de la transacción
+ * que abre {@code PedidoService} al confirmar un pedido.
+ */
 public class PedidoDAO {
 
-    /** Pedido con sus renglones; solo si pertenece al usuario indicado, si no devuelve null. */
+    /** Pedido con sus renglones y los datos de su sucursal; solo si pertenece al usuario, si no null. */
     public Pedido buscarDeUsuario(int idPedido, int idUsuario) throws SQLException {
-        String sql = "SELECT p.id_pedido, p.id_usuario, CONCAT(u.nombre, ' ', u.apellidos), p.id_sucursal, "
-                + "s.nombre, p.fecha, p.total, p.estado "
+        String sql = "SELECT p.id_pedido, p.numero_usuario, p.id_usuario, CONCAT(u.nombre, ' ', u.apellidos) AS cliente, "
+                + "p.fecha, p.total, p.estado, s.id_sucursal, s.nombre, s.campus, s.direccion, s.url_mapa, "
+                + "s.horario, s.pagos, s.activa "
                 + "FROM pedidos p JOIN usuarios u ON u.id_usuario = p.id_usuario "
                 + "JOIN sucursales s ON s.id_sucursal = p.id_sucursal "
                 + "WHERE p.id_pedido = ? AND p.id_usuario = ?";
@@ -27,15 +34,18 @@ public class PedidoDAO {
                 if (!rs.next()) {
                     return null;
                 }
+                Sucursal sucursal = SucursalDAO.mapear(rs);
                 Pedido pedido = new Pedido();
-                pedido.setIdPedido(rs.getInt(1));
-                pedido.setIdUsuario(rs.getInt(2));
-                pedido.setCliente(rs.getString(3));
-                pedido.setIdSucursal(rs.getInt(4));
-                pedido.setSucursal(rs.getString(5));
-                pedido.setFecha(rs.getTimestamp(6));
-                pedido.setTotal(rs.getDouble(7));
-                pedido.setEstado(rs.getString(8));
+                pedido.setIdPedido(rs.getInt("id_pedido"));
+                pedido.setNumeroUsuario(rs.getInt("numero_usuario"));
+                pedido.setIdUsuario(rs.getInt("id_usuario"));
+                pedido.setCliente(rs.getString("cliente"));
+                pedido.setIdSucursal(sucursal.getId());
+                pedido.setSucursal(sucursal.getNombre());
+                pedido.setDatosSucursal(sucursal);
+                pedido.setFecha(rs.getTimestamp("fecha"));
+                pedido.setTotal(rs.getDouble("total"));
+                pedido.setEstado(rs.getString("estado"));
                 pedido.setDetalles(detallesDe(con, idPedido));
                 return pedido;
             }
@@ -44,7 +54,7 @@ public class PedidoDAO {
 
     /** Pedidos del usuario, el más reciente primero (sin renglones). */
     public List<Pedido> listarDeUsuario(int idUsuario) throws SQLException {
-        String sql = "SELECT p.id_pedido, p.id_sucursal, s.nombre, p.fecha, p.total, p.estado "
+        String sql = "SELECT p.id_pedido, p.numero_usuario, p.id_sucursal, s.nombre, p.fecha, p.total, p.estado "
                 + "FROM pedidos p JOIN sucursales s ON s.id_sucursal = p.id_sucursal "
                 + "WHERE p.id_usuario = ? ORDER BY p.id_pedido DESC";
         List<Pedido> lista = new ArrayList<>();
@@ -55,17 +65,63 @@ public class PedidoDAO {
                 while (rs.next()) {
                     Pedido p = new Pedido();
                     p.setIdPedido(rs.getInt(1));
+                    p.setNumeroUsuario(rs.getInt(2));
                     p.setIdUsuario(idUsuario);
-                    p.setIdSucursal(rs.getInt(2));
-                    p.setSucursal(rs.getString(3));
-                    p.setFecha(rs.getTimestamp(4));
-                    p.setTotal(rs.getDouble(5));
-                    p.setEstado(rs.getString(6));
+                    p.setIdSucursal(rs.getInt(3));
+                    p.setSucursal(rs.getString(4));
+                    p.setFecha(rs.getTimestamp(5));
+                    p.setTotal(rs.getDouble(6));
+                    p.setEstado(rs.getString(7));
                     lista.add(p);
                 }
             }
         }
         return lista;
+    }
+
+    /**
+     * Siguiente número de pedido personal del usuario (1 si es su primer pedido).
+     * Bloquea los pedidos del usuario hasta el fin de la transacción para no repetir el número.
+     */
+    public int siguienteNumeroDeUsuario(Connection con, int idUsuario) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT COALESCE(MAX(numero_usuario), 0) + 1 FROM pedidos WHERE id_usuario = ? FOR UPDATE")) {
+            ps.setInt(1, idUsuario);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 1;
+            }
+        }
+    }
+
+    /** Inserta el pedido y sus renglones; devuelve el ID global generado. */
+    public int insertar(Connection con, Pedido pedido) throws SQLException {
+        int idPedido;
+        try (PreparedStatement ps = con.prepareStatement("INSERT INTO pedidos "
+                + "(id_usuario, numero_usuario, id_sucursal, total, estado) VALUES (?, ?, ?, ?, ?)",
+                Statement.RETURN_GENERATED_KEYS)) {
+            ps.setInt(1, pedido.getIdUsuario());
+            ps.setInt(2, pedido.getNumeroUsuario());
+            ps.setInt(3, pedido.getIdSucursal());
+            ps.setDouble(4, pedido.getTotal());
+            ps.setString(5, pedido.getEstado());
+            ps.executeUpdate();
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                rs.next();
+                idPedido = rs.getInt(1);
+            }
+        }
+        try (PreparedStatement ps = con.prepareStatement("INSERT INTO detalle_pedido "
+                + "(id_pedido, id_producto, talla, cantidad, precio_unitario) VALUES (?, ?, ?, ?, ?)")) {
+            for (DetallePedido d : pedido.getDetalles()) {
+                ps.setInt(1, idPedido);
+                ps.setInt(2, d.getIdProducto());
+                ps.setString(3, d.getTalla());
+                ps.setInt(4, d.getCantidad());
+                ps.setDouble(5, d.getPrecioUnitario());
+                ps.executeUpdate();
+            }
+        }
+        return idPedido;
     }
 
     private List<DetallePedido> detallesDe(Connection con, int idPedido) throws SQLException {

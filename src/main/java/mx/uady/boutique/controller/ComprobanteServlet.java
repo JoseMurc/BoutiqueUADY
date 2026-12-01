@@ -21,18 +21,18 @@ public class ComprobanteServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        int idUsuario = ((Number) request.getSession(false).getAttribute(SesionUtil.USUARIO_ID)).intValue();
+        int idUsuario = SesionUtil.idUsuario(request);
         int idPedido;
         try {
             idPedido = Integer.parseInt(request.getParameter("id"));
         } catch (NumberFormatException e) {
-            JsonUtil.enviar(response, 400, JsonUtil.error("Pedido invalido"));
+            JsonUtil.enviar(response, HttpServletResponse.SC_BAD_REQUEST, JsonUtil.error("Pedido invalido"));
             return;
         }
         try {
             String texto = servicio.generarDePedido(idPedido, idUsuario);
             if (texto == null) {
-                JsonUtil.enviar(response, 404, JsonUtil.error("Pedido no encontrado"));
+                JsonUtil.enviar(response, HttpServletResponse.SC_NOT_FOUND, JsonUtil.error("Pedido no encontrado"));
                 return;
             }
             response.setContentType("text/plain");
@@ -41,7 +41,7 @@ public class ComprobanteServlet extends HttpServlet {
             response.getOutputStream().write(texto.getBytes(StandardCharsets.UTF_8));
         } catch (SQLException e) {
             log("Error al generar el comprobante", e);
-            JsonUtil.enviar(response, 500, JsonUtil.error("No se pudo generar el comprobante"));
+            JsonUtil.enviar(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, JsonUtil.error("No se pudo generar el comprobante"));
         }
     }
 }

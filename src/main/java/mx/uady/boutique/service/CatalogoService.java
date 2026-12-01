@@ -11,64 +11,74 @@ import mx.uady.boutique.model.Producto;
 /** Catálogo de productos con su disponibilidad por sucursal y talla. */
 public class CatalogoService {
 
-    private final ProductoDAO productoDAO = new ProductoDAO();
-    private final InventarioDAO inventarioDAO = new InventarioDAO();
+    private final ProductoDAO productoDAO;
+    private final InventarioDAO inventarioDAO;
+
+    public CatalogoService() {
+        this(new ProductoDAO(), new InventarioDAO());
+    }
+
+    /** Permite usar DAO de prueba (en memoria) en las pruebas unitarias. */
+    public CatalogoService(ProductoDAO productoDAO, InventarioDAO inventarioDAO) {
+        this.productoDAO = productoDAO;
+        this.inventarioDAO = inventarioDAO;
+    }
 
     /**
-     * Productos filtrados por sucursal y talla.
+     * Productos filtrados por sucursal y talla. Solo aparecen los productos con al menos
+     * una disponibilidad que cumpla el filtro.
      *
      * @param sucursal id de la sucursal; vacío o null = todas las sucursales
      * @param talla    talla pedida; vacío o null = cualquiera
      */
     public List<Producto> filtrar(String sucursal, String talla) throws SQLException {
-        List<Producto> productos = productoDAO.listarActivos();
         List<Disponibilidad> inventario = inventarioDAO.listarTodas();
         List<Producto> resultado = new ArrayList<>();
-        for (Producto p : productos) {
-            List<Disponibilidad> disp = new ArrayList<>();
+        for (Producto producto : productoDAO.listarActivos()) {
+            List<Disponibilidad> disponibles = new ArrayList<>();
             for (Disponibilidad d : inventario) {
-                if (d.getIdProducto() == p.getId()) {
-                    if (sucursal == null || sucursal.isEmpty()) {
-                        if (talla == null || talla.isEmpty()) {
-                            disp.add(d);
-                        } else {
-                            if (d.getTalla().equals(talla)) {
-                                if (d.getExistencias() > 0) {
-                                    disp.add(d);
-                                }
-                            }
-                        }
-                    } else {
-                        if (String.valueOf(d.getIdSucursal()).equals(sucursal)) {
-                            if (talla == null || talla.isEmpty()) {
-                                if (d.getExistencias() > 0) {
-                                    disp.add(d);
-                                }
-                            } else {
-                                if (d.getTalla().equals(talla)) {
-                                    if (d.getExistencias() > 0) {
-                                        disp.add(d);
-                                    }
-                                }
-                            }
-                        }
-                    }
+                if (d.getIdProducto() == producto.getId() && coincide(d, sucursal, talla)) {
+                    disponibles.add(d);
                 }
             }
-            if (disp.size() > 0) {
-                p.setDisponibilidad(disp);
-                resultado.add(p);
+            if (!disponibles.isEmpty()) {
+                producto.setDisponibilidad(disponibles);
+                resultado.add(producto);
             }
         }
         return resultado;
     }
 
+    /**
+     * Indica si una disponibilidad cumple el filtro.
+     * Sin ningún filtro se muestra todo (incluso agotado, para ver en qué sucursal existe);
+     * con cualquier filtro solo cuenta lo que tiene existencias.
+     */
+    static boolean coincide(Disponibilidad d, String sucursal, String talla) {
+        boolean sinSucursal = estaVacio(sucursal);
+        boolean sinTalla = estaVacio(talla);
+        if (!sinSucursal && !String.valueOf(d.getIdSucursal()).equals(sucursal)) {
+            return false;
+        }
+        if (!sinTalla && !talla.equals(d.getTalla())) {
+            return false;
+        }
+        if (sinSucursal && sinTalla) {
+            return true;
+        }
+        return d.getExistencias() > 0;
+    }
+
+    private static boolean estaVacio(String texto) {
+        return texto == null || texto.isEmpty();
+    }
+
     /** Un producto con su disponibilidad completa, o null si no existe. */
     public Producto detalle(int id) throws SQLException {
-        Producto p = productoDAO.buscarPorId(id);
-        if (p != null) {
-            p.setDisponibilidad(inventarioDAO.listarPorProducto(id));
+        Producto producto = productoDAO.buscarPorId(id);
+        if (producto != null) {
+            producto.setDisponibilidad(inventarioDAO.listarPorProducto(id));
         }
-        return p;
+        return producto;
     }
 }

@@ -26,7 +26,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             const art = Admin.el('article', 'pedido-admin estado-' + p.estado.replace(/ /g, '-'));
             const head = document.createElement('header');
             const info = document.createElement('div');
-            info.appendChild(Admin.el('b', '', 'Pedido #' + p.idPedido));
+            info.appendChild(Admin.el('b', '', 'ID ' + p.idPedido));
+            info.appendChild(document.createTextNode(' · Pedido No. ' + p.numeroUsuario + ' del cliente'));
             info.appendChild(document.createTextNode(' · ' + p.fecha));
             info.appendChild(document.createElement('br'));
             info.appendChild(Admin.el('small', '', p.cliente + ' · ' + p.correo + (p.telefono ? ' · ' + p.telefono : '')));
@@ -44,7 +45,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 f.addEventListener('submit', async (e) => {
                     e.preventDefault();
                     if (await Admin.post('pedidos', { idPedido: p.idPedido, estado: s.value },
-                            '¿Cambiar el estado del pedido #' + p.idPedido + '? Si lo cancelas, las existencias regresan al inventario.')) { cargar(); }
+                            '¿Cambiar el estado del pedido con ID ' + p.idPedido + '? Si lo cancelas, las existencias regresan al inventario.')) { cargar(); }
                 });
             } else {
                 f.appendChild(Admin.el('span', 'chip', 'Entregado'));

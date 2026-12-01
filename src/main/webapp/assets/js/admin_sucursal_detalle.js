@@ -40,6 +40,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     }));
 
     const ped = document.getElementById('pedidos');
-    if (!d.pedidos.length) { const r = ped.insertRow(); const c = r.insertCell(); c.colSpan = 5; c.textContent = 'Sin pedidos.'; }
-    d.pedidos.forEach(p => { const r = ped.insertRow(); [p.idPedido, p.fecha, p.cliente, Admin.dinero(p.total), p.estado].forEach(v => r.insertCell().textContent = v); });
+    if (!d.pedidos.length) { const r = ped.insertRow(); const c = r.insertCell(); c.colSpan = 6; c.textContent = 'Sin pedidos.'; }
+    d.pedidos.forEach(p => { const r = ped.insertRow(); [p.idPedido, p.numeroUsuario, p.fecha, p.cliente, Admin.dinero(p.total), p.estado].forEach(v => r.insertCell().textContent = v); });
 });

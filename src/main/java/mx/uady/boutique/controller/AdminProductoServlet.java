@@ -15,9 +15,14 @@ import java.security.SecureRandom;
 import java.sql.SQLException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.Map;
-import mx.uady.boutique.dao.AdminDAO;
 import mx.uady.boutique.dao.CategoriaDAO;
+import mx.uady.boutique.dao.InventarioAdminDAO;
+import mx.uady.boutique.dao.ProductoAdminDAO;
+import mx.uady.boutique.exception.ValidacionException;
+import mx.uady.boutique.model.Producto;
+import mx.uady.boutique.service.ProductoAdminService;
 import mx.uady.boutique.util.JsonUtil;
 
 /**
@@ -31,7 +36,9 @@ import mx.uady.boutique.util.JsonUtil;
 public class AdminProductoServlet extends AdminServletBase {
 
     private static final long serialVersionUID = 1L;
-    private final AdminDAO dao = new AdminDAO();
+    private static final String MSG_OTRA_SUCURSAL = "Ese producto no está en tu sucursal.";
+    private final ProductoAdminDAO dao = new ProductoAdminDAO();
+    private final ProductoAdminService servicio = new ProductoAdminService();
     private final CategoriaDAO categoriaDAO = new CategoriaDAO();
 
     @Override
@@ -50,7 +57,7 @@ public class AdminProductoServlet extends AdminServletBase {
             JsonUtil.enviar(response, HttpServletResponse.SC_OK, m);
         } catch (SQLException e) {
             log("Error al leer productos de la sucursal", e);
-            error(response, 500, "No se pudieron cargar los productos.");
+            error(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "No se pudieron cargar los productos.");
         }
     }
 
@@ -61,67 +68,84 @@ public class AdminProductoServlet extends AdminServletBase {
             return;
         }
         request.setCharacterEncoding("UTF-8");
-        int idSuc = AdminSesion.sucursal(request);
-        String nombreSuc = AdminSesion.sucursalNombre(request);
         String accion = param(request, "accion");
         try {
             if ("crear".equals(accion) || "editar".equals(accion)) {
-                String nombre = param(request, "nombre");
-                String descripcion = param(request, "descripcion");
-                double precio = numero(param(request, "precio"));
-                int idCategoria = (int) numero(param(request, "idCategoria"));
-                String imagen = param(request, "imagen");
-                if (nombre.isEmpty() || precio <= 0 || idCategoria <= 0) {
-                    error(response, 400, "Nombre, precio mayor a cero y categoría son obligatorios.");
-                    return;
-                }
-                String subida = guardarImagen(request);
-                if (subida == null) {
-                    error(response, 400, "La imagen debe ser JPG, PNG o WEBP.");
-                    return;
-                }
-                if (!subida.isEmpty()) {
-                    imagen = subida;
-                }
-                if ("crear".equals(accion)) {
-                    int nuevo = dao.crearProducto(nombre, descripcion, precio, imagen, idCategoria);
-                    // Inventario SOLO en la sucursal del administrador, con las existencias iniciales
-                    if ("1".equals(param(request, "conTallas"))) {
-                        for (String t : AdminDAO.TALLAS) {
-                            dao.guardarFila(nuevo, idSuc, t, (int) numero(param(request, "inicial_" + t)));
-                        }
-                    } else {
-                        dao.guardarFila(nuevo, idSuc, "", (int) numero(param(request, "inicialUnica")));
-                    }
-                    ok(response, "Producto \"" + nombre + "\" dado de alta en " + nombreSuc + ".");
-                } else {
-                    int id = (int) numero(param(request, "id"));
-                    if (!dao.productoEnSucursal(id, idSuc)) {
-                        error(response, 403, "Ese producto no está en tu sucursal.");
-                        return;
-                    }
-                    dao.actualizarProducto(id, nombre, descripcion, precio, imagen, idCategoria);
-                    ok(response, "Producto modificado.");
-                }
+                guardar(request, response, "crear".equals(accion));
             } else if ("baja".equals(accion)) {
-                int id = (int) numero(param(request, "id"));
-                if (!dao.productoEnSucursal(id, idSuc)) {
-                    error(response, 403, "Ese producto no está en tu sucursal.");
-                    return;
-                }
-                dao.quitarProductoDeSucursal(id, idSuc);
-                ok(response, "Producto dado de baja en " + nombreSuc + ". Ya no se ofrece en esta sucursal.");
+                darDeBaja(request, response);
             } else if ("alta_existente".equals(accion)) {
-                int id = (int) numero(param(request, "id"));
-                dao.crearFilasEnCero(id, idSuc, "1".equals(param(request, "conTallas")));
+                servicio.agregarExistente((int) numero(param(request, "id")), AdminSesion.sucursal(request),
+                        "1".equals(param(request, "conTallas")));
                 ok(response, "Producto agregado a tu sucursal. Captura sus existencias en Inventario.");
             } else {
-                error(response, 400, "Acción no válida.");
+                error(response, HttpServletResponse.SC_BAD_REQUEST, "Acción no válida.");
             }
+        } catch (ValidacionException e) {
+            error(response, HttpServletResponse.SC_BAD_REQUEST, e.getMessage());
         } catch (SQLException e) {
             log("Error al guardar producto", e);
-            error(response, 500, "No se pudo guardar el producto.");
+            error(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "No se pudo guardar el producto.");
         }
+    }
+
+    /** Alta o edición: valida, guarda la imagen subida (si hay) y delega al servicio. */
+    private void guardar(HttpServletRequest request, HttpServletResponse response, boolean esNuevo)
+            throws IOException, ServletException, ValidacionException, SQLException {
+        int idSuc = AdminSesion.sucursal(request);
+        Producto producto = leerProducto(request);
+        ProductoAdminService.validar(producto);
+        String subida = guardarImagen(request);
+        if (subida == null) {
+            error(response, HttpServletResponse.SC_BAD_REQUEST, "La imagen debe ser JPG, PNG o WEBP.");
+            return;
+        }
+        if (!subida.isEmpty()) {
+            producto.setImagen(subida);
+        }
+        if (esNuevo) {
+            boolean conTallas = "1".equals(param(request, "conTallas"));
+            servicio.crear(producto, idSuc, conTallas, existenciasIniciales(request, conTallas));
+            ok(response, "Producto \"" + producto.getNombre() + "\" dado de alta en " + AdminSesion.sucursalNombre(request) + ".");
+        } else if (servicio.editar(producto, idSuc)) {
+            ok(response, "Producto modificado.");
+        } else {
+            error(response, HttpServletResponse.SC_FORBIDDEN, MSG_OTRA_SUCURSAL);
+        }
+    }
+
+    private void darDeBaja(HttpServletRequest request, HttpServletResponse response) throws IOException, SQLException {
+        if (servicio.darDeBaja((int) numero(param(request, "id")), AdminSesion.sucursal(request))) {
+            ok(response, "Producto dado de baja en " + AdminSesion.sucursalNombre(request)
+                    + ". Ya no se ofrece en esta sucursal.");
+        } else {
+            error(response, HttpServletResponse.SC_FORBIDDEN, MSG_OTRA_SUCURSAL);
+        }
+    }
+
+    /** Campos del formulario de producto. */
+    private static Producto leerProducto(HttpServletRequest request) {
+        Producto producto = new Producto();
+        producto.setId((int) numero(param(request, "id")));
+        producto.setNombre(param(request, "nombre"));
+        producto.setDescripcion(param(request, "descripcion"));
+        producto.setPrecio(numero(param(request, "precio")));
+        producto.setIdCategoria((int) numero(param(request, "idCategoria")));
+        producto.setImagen(param(request, "imagen"));
+        return producto;
+    }
+
+    /** Existencias iniciales capturadas en el alta: inicial_XS ... inicial_2XL, o inicialUnica. */
+    private static Map<String, Integer> existenciasIniciales(HttpServletRequest request, boolean conTallas) {
+        Map<String, Integer> iniciales = new HashMap<>();
+        if (conTallas) {
+            for (String talla : InventarioAdminDAO.TALLAS) {
+                iniciales.put(talla, (int) numero(param(request, "inicial_" + talla)));
+            }
+        } else {
+            iniciales.put("", (int) numero(param(request, "inicialUnica")));
+        }
+        return iniciales;
     }
 
     private static String param(HttpServletRequest request, String nombre) {

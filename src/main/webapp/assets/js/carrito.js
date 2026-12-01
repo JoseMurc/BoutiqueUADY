@@ -188,10 +188,42 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     };
 
+    // Datos de una sucursal (dirección como enlace a Google Maps, horario y pagos) dentro de un contenedor
+    const mostrarDatosSucursal = (contenedor, s) => {
+        contenedor.innerHTML = '';
+        if (!s) { contenedor.hidden = true; return; }
+        const linea = (etiqueta, nodo) => {
+            const p = document.createElement('p');
+            const b = document.createElement('b');
+            b.textContent = etiqueta + ' ';
+            p.append(b, nodo);
+            contenedor.appendChild(p);
+        };
+        if (s.campus) { linea('Sucursal:', document.createTextNode(s.nombre + ' · ' + s.campus)); }
+        if (s.direccion) {
+            // La dirección es un enlace que abre Google Maps en otra pestaña
+            let nodo = document.createTextNode(s.direccion);
+            if (s.urlMapa) {
+                nodo = document.createElement('a');
+                nodo.href = s.urlMapa;
+                nodo.target = '_blank';
+                nodo.rel = 'noopener';
+                nodo.textContent = s.direccion;
+            }
+            linea('Dirección:', nodo);
+        }
+        if (s.horario) { linea('Horario:', document.createTextNode(s.horario)); }
+        if (s.pagos) { linea('Pagos:', document.createTextNode(s.pagos)); }
+        contenedor.hidden = contenedor.childElementCount === 0;
+    };
+
     // Sucursales activas para elegir dónde recoger el pedido
     const selectSucursal = document.getElementById('sucursal-pedido');
+    const infoSucursal = document.getElementById('info-sucursal');
+    let sucursales = [];
     if (selectSucursal) {
         fetch('api/sucursales').then(r => r.json()).then(lista => {
+            sucursales = lista;
             lista.forEach(s => {
                 const op = document.createElement('option');
                 op.value = s.id;
@@ -199,6 +231,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 selectSucursal.appendChild(op);
             });
         }).catch(() => { /* el select queda vacío y se avisa al confirmar */ });
+        // Al escoger la sucursal se muestran su dirección, horario y formas de pago
+        selectSucursal.addEventListener('change', () => {
+            const elegida = sucursales.find(s => String(s.id) === selectSucursal.value);
+            if (infoSucursal) { mostrarDatosSucursal(infoSucursal, elegida); }
+        });
     }
 
     // Confirmar el pedido: el servidor revisa existencias, descuenta inventario y crea el pedido
@@ -228,6 +265,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     return;
                 }
                 carrito = [];
+                selectSucursal.value = '';
+                if (infoSucursal) { mostrarDatosSucursal(infoSucursal, null); }
                 actualizarContador();
                 renderizarCarrito();
                 carritoContenido.hidden = true;
@@ -235,9 +274,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 mensajePedido.hidden = false;
                 mensajePedido.innerHTML = '';
                 const titulo = document.createElement('h2');
-                titulo.textContent = '¡Pedido confirmado! No. ' + datos.idPedido;
+                titulo.textContent = '¡Pedido confirmado! Pedido No. ' + datos.numeroUsuario;
                 const texto = document.createElement('p');
-                texto.textContent = 'Total: $' + Number(datos.total).toFixed(2) + ' · Recógelo y págalo en la sucursal ' + datos.sucursal + '.';
+                texto.textContent = 'ID del pedido: ' + datos.idPedido + ' · Total: $' + Number(datos.total).toFixed(2)
+                    + ' · Recógelo y págalo en la sucursal ' + datos.sucursal + '.';
+                const datosEnvio = document.createElement('div');
+                datosEnvio.className = 'info-sucursal';
+                mostrarDatosSucursal(datosEnvio, datos.datosSucursal);
                 const enlace = document.createElement('a');
                 enlace.className = 'boton';
                 enlace.href = 'api/comprobante?id=' + datos.idPedido;
@@ -247,7 +290,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 verPedidos.href = 'mis_pedidos.html';
                 verPedidos.textContent = 'Ver mis pedidos';
                 verPedidos.style.marginLeft = '10px';
-                mensajePedido.append(titulo, texto, enlace, verPedidos);
+                mensajePedido.append(titulo, texto, datosEnvio, enlace, verPedidos);
             } catch (err) {
                 alert('No se pudo confirmar el pedido. Inténtalo de nuevo.');
             } finally {

@@ -9,7 +9,7 @@
 </head>
 <body data-rol="principal">
 <header class="barra">
-  <a class="marca" href="index.html">Boutique <b>UADY</b> <span class="etiqueta-admin">ADMIN</span></a>
+  <a class="marca" href="index.html"><img class="marca-logo" src="../fotos boutique/logo_boutique.png" alt="">Boutique <b>UADY</b> <span class="etiqueta-admin">ADMIN</span></a>
   <nav></nav>
 </header>
 <main class="panel">
@@ -18,6 +18,10 @@
     <h2>Agregar sucursal</h2>
     <form id="form-crear" class="form-admin" novalidate>
       <label>Nombre de la sucursal <input name="nombre" required placeholder="Ej. Ingeniería"></label>
+      <label>Campus (opcional) <input name="campus" placeholder="Ej. Campus de Ciencias Exactas e Ingenierías"></label>
+      <label>Dirección (opcional) <input name="direccion" placeholder="Ej. Anillo Periférico Norte"></label>
+      <label>Enlace de Google Maps (opcional) <input name="urlMapa" type="url" placeholder="https://maps.app.goo.gl/..."></label>
+      <label>Horario (opcional) <input name="horario" placeholder="Ej. Lunes a viernes de 9:00 a 17:00 horas"></label>
       <div class="acciones"><button class="boton" type="submit">Agregar</button></div>
     </form>
   </section>

@@ -13,7 +13,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import mx.uady.boutique.dao.AdminDAO;
+import mx.uady.boutique.dao.InventarioAdminDAO;
+import mx.uady.boutique.model.Disponibilidad;
 import mx.uady.boutique.util.JsonUtil;
 
 /**
@@ -26,7 +27,7 @@ public class AdminInventarioServlet extends AdminServletBase {
 
     private static final long serialVersionUID = 1L;
     private static final List<String> TALLAS_VALIDAS = Arrays.asList("", "XS", "S", "M", "L", "XL", "2XL");
-    private final AdminDAO dao = new AdminDAO();
+    private final InventarioAdminDAO dao = new InventarioAdminDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -41,7 +42,7 @@ public class AdminInventarioServlet extends AdminServletBase {
             JsonUtil.enviar(response, HttpServletResponse.SC_OK, m);
         } catch (SQLException e) {
             log("Error al leer inventario", e);
-            error(response, 500, "No se pudo cargar el inventario.");
+            error(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "No se pudo cargar el inventario.");
         }
     }
 
@@ -56,34 +57,33 @@ public class AdminInventarioServlet extends AdminServletBase {
         String accion = texto(json, "accion");
         try {
             if ("guardar".equals(accion)) {
-                List<int[]> filas = new ArrayList<>();
-                List<String> tallas = new ArrayList<>();
+                List<Disponibilidad> filas = new ArrayList<>();
                 JsonArray arr = json.has("existencias") && json.get("existencias").isJsonArray()
                         ? json.getAsJsonArray("existencias") : new JsonArray();
                 for (JsonElement e : arr) {
                     JsonObject f = e.getAsJsonObject();
-                    filas.add(new int[]{entero(f, "idProducto"), entero(f, "cantidad")});
-                    tallas.add(texto(f, "talla"));
+                    filas.add(new Disponibilidad(entero(f, "idProducto"), idSuc, null,
+                            texto(f, "talla"), entero(f, "cantidad")));
                 }
-                dao.guardarExistencias(idSuc, filas, tallas);
+                dao.guardarExistencias(idSuc, filas);
                 ok(response, "Existencias actualizadas.");
             } else if ("agregar".equals(accion)) {
                 int idProducto = entero(json, "idProducto");
                 String talla = texto(json, "talla");
                 if (idProducto <= 0 || !TALLAS_VALIDAS.contains(talla)) {
-                    error(response, 400, "Elige un producto y una talla válidos.");
+                    error(response, HttpServletResponse.SC_BAD_REQUEST, "Elige un producto y una talla válidos.");
                 } else if (!dao.productoEnSucursal(idProducto, idSuc)) {
-                    error(response, 403, "Ese producto no está en tu sucursal.");
+                    error(response, HttpServletResponse.SC_FORBIDDEN, "Ese producto no está en tu sucursal.");
                 } else {
                     dao.guardarFila(idProducto, idSuc, talla, entero(json, "cantidad"));
                     ok(response, "Talla agregada al inventario de tu sucursal.");
                 }
             } else {
-                error(response, 400, "Acción no válida.");
+                error(response, HttpServletResponse.SC_BAD_REQUEST, "Acción no válida.");
             }
         } catch (SQLException e) {
             log("Error al guardar inventario", e);
-            error(response, 500, "No se pudo actualizar el inventario.");
+            error(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "No se pudo actualizar el inventario.");
         }
     }
 }

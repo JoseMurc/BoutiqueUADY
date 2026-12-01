@@ -9,8 +9,8 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import mx.uady.boutique.dao.AdminDAO;
 import mx.uady.boutique.dao.AdministradorDAO;
+import mx.uady.boutique.dao.ReporteDAO;
 import mx.uady.boutique.dao.SucursalDAO;
 import mx.uady.boutique.model.ResumenVentas;
 import mx.uady.boutique.model.Sucursal;
@@ -21,7 +21,7 @@ import mx.uady.boutique.util.JsonUtil;
 public class AdminResumenServlet extends AdminServletBase {
 
     private static final long serialVersionUID = 1L;
-    private final AdminDAO adminDAO = new AdminDAO();
+    private final ReporteDAO reporteDAO = new ReporteDAO();
     private final SucursalDAO sucursalDAO = new SucursalDAO();
     private final AdministradorDAO administradorDAO = new AdministradorDAO();
 
@@ -31,7 +31,7 @@ public class AdminResumenServlet extends AdminServletBase {
         try {
             Map<String, Object> m = mapa();
             if (AdminSesion.esPrincipal(request)) {
-                ResumenVentas global = adminDAO.resumenVentas(0);
+                ResumenVentas global = reporteDAO.resumenVentas(0);
                 m.put("ventas", global.getVentas());
                 m.put("pendientes", global.pendientes());
                 m.put("admins", administradorDAO.contarActivosDeSucursal());
@@ -41,7 +41,7 @@ public class AdminResumenServlet extends AdminServletBase {
                     if (s.isActiva()) {
                         activas++;
                     }
-                    ResumenVentas r = adminDAO.resumenVentas(s.getId());
+                    ResumenVentas r = reporteDAO.resumenVentas(s.getId());
                     Map<String, Object> fila = mapa();
                     fila.put("id", s.getId());
                     fila.put("nombre", s.getNombre());
@@ -55,17 +55,17 @@ public class AdminResumenServlet extends AdminServletBase {
                 m.put("porSucursal", porSucursal);
             } else {
                 int idSuc = AdminSesion.sucursal(request);
-                ResumenVentas r = adminDAO.resumenVentas(idSuc);
+                ResumenVentas r = reporteDAO.resumenVentas(idSuc);
                 m.put("sucursal", AdminSesion.sucursalNombre(request));
                 m.put("ventas", r.getVentas());
                 m.put("porEstado", r.getPorEstado());
-                m.put("agotados", adminDAO.contarAgotados(idSuc));
-                m.put("productos", adminDAO.contarProductosDeSucursal(idSuc));
+                m.put("agotados", reporteDAO.contarAgotados(idSuc));
+                m.put("productos", reporteDAO.contarProductosDeSucursal(idSuc));
             }
             JsonUtil.enviar(response, HttpServletResponse.SC_OK, m);
         } catch (SQLException e) {
             log("Error en resumen admin", e);
-            error(response, 500, "No se pudo cargar el resumen.");
+            error(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "No se pudo cargar el resumen.");
         }
     }
 }

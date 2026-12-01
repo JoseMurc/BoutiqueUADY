@@ -103,6 +103,21 @@ main {
 .marca {
     font: 1.35rem Georgia, serif;
     font-weight: normal;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Logo pequeño de la boutique en la franja azul (en todas las páginas).
+   El círculo blanco se dibuja con un degradado y no con border-radius,
+   porque border-radius recorta el texto del contorno del logo. */
+.marca-logo {
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    padding: 4px;
+    object-fit: contain;
+    background: radial-gradient(circle closest-side, #ffffff 0 90%, rgba(234, 179, 8, 0.6) 91% 99%, transparent 100%);
 }
 
 .marca b {
@@ -141,7 +156,38 @@ main {
    ========================================= */
 .portada {
     padding: 60px 0 40px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 400px);
+    gap: 40px;
+    align-items: center;
+}
+
+.portada-texto {
     max-width: 720px;
+}
+
+/* Logo grande de la portada: en el tema oscuro va sobre un círculo blanco para que se lea
+   (círculo con degradado, no con border-radius, para no recortar el texto del contorno) */
+.portada-logo {
+    width: 100%;
+    max-width: 400px;
+    aspect-ratio: 1;
+    justify-self: center;
+    object-fit: contain;
+    padding: 9%;
+    background: radial-gradient(circle closest-side, #ffffff 99%, transparent 100%);
+    filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.4));
+}
+
+@media (max-width: 760px) {
+    .portada {
+        grid-template-columns: 1fr;
+        text-align: center;
+    }
+    .portada-logo {
+        max-width: 230px;
+        order: -1;
+    }
 }
 
 .portada h1 {
@@ -625,6 +671,8 @@ main {
 }
 
 :root[data-tema="claro"] body { background-image: none; }
+/* En el tema claro el logo de la portada va sin círculo, sobre el fondo */
+:root[data-tema="claro"] .portada-logo { background: none; filter: none; padding: 0; }
 :root[data-tema="claro"] h1,
 :root[data-tema="claro"] h2,
 :root[data-tema="claro"] h3,
@@ -705,6 +753,11 @@ main {
 .resumen-carrito label { display: block; margin: 10px 0 4px; }
 .resumen-carrito select { padding: 8px; border-radius: 8px; margin-bottom: 12px; min-width: 220px; }
 #mensaje-pedido { text-align: center; }
+/* Datos de la sucursal elegida: dirección (enlace a Google Maps), horario y pagos */
+.info-sucursal { text-align: left; margin: 0 0 14px auto; max-width: 460px; padding: 10px 14px; border-radius: 8px; background: rgba(148,163,184,.15); font-size: .95rem; }
+.info-sucursal p { margin: 4px 0; }
+.info-sucursal a { color: inherit; text-decoration: underline; }
+#mensaje-pedido .info-sucursal { margin: 12px auto; }
 
 /* ---------- Mis pedidos (RF-08) ---------- */
 .estado-pedido { padding: 3px 10px; border-radius: 999px; font-size: .85rem; white-space: nowrap; background: rgba(148,163,184,.25); }

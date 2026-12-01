@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         '¿' + (a.activo ? 'Desactivar' : 'Activar') + ' la cuenta de ' + a.nombre + '?')) { cargar(); }
             });
             const fp = Admin.el('form', 'inline'); fp.autocomplete = 'off';
-            const inp = document.createElement('input'); inp.type = 'password'; inp.name = 'password'; inp.placeholder = 'Nueva contraseña'; inp.minLength = 6; inp.required = true; inp.className = 'chico';
+            const inp = document.createElement('input'); inp.type = 'password'; inp.name = 'password'; inp.placeholder = 'Nueva contraseña'; inp.minLength = 8; inp.required = true; inp.className = 'chico';
             const bp = Admin.el('button', 'boton chico', 'Cambiar'); bp.type = 'submit';
             fp.append(inp, bp);
             fp.addEventListener('submit', async (e) => {

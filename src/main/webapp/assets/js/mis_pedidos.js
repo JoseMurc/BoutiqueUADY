@@ -20,11 +20,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const tabla = crear('table', 'tabla-carrito');
         const cabeza = tabla.createTHead().insertRow();
-        ['Pedido', 'Fecha', 'Sucursal', 'Total', 'Estado', 'Comprobante'].forEach(t => cabeza.appendChild(crear('th', '', t)));
+        ['No. de pedido', 'ID', 'Fecha', 'Sucursal', 'Total', 'Estado', 'Comprobante'].forEach(t => cabeza.appendChild(crear('th', '', t)));
         const cuerpo = tabla.createTBody();
         pedidos.forEach(p => {
             const fila = cuerpo.insertRow();
-            fila.insertCell().textContent = '#' + p.idPedido;
+            // No. de pedido: personal del cliente (1, 2, 3...); ID: identificador global del pedido
+            fila.insertCell().textContent = p.numeroUsuario;
+            fila.insertCell().textContent = p.idPedido;
             fila.insertCell().textContent = p.fecha;
             fila.insertCell().textContent = p.sucursal;
             fila.insertCell().textContent = '$' + Number(p.total).toFixed(2);

@@ -62,8 +62,8 @@ public class AdminAdministradorServlet extends AdminServletBase {
                     error(response, 400, "Todos los campos son obligatorios.");
                 } else if (!Validador.esCorreoValido(correo)) {
                     error(response, 400, "El correo no es válido.");
-                } else if (password.length() < 6) {
-                    error(response, 400, "La contraseña debe tener al menos 6 caracteres.");
+                } else if (!Validador.esPasswordValida(password)) {
+                    error(response, 400, Validador.MSG_PASSWORD_CORTA);
                 } else if (dao.buscarPorCorreo(correo) != null) {
                     error(response, 400, "Ese correo ya tiene una cuenta de administrador.");
                 } else {
@@ -77,8 +77,8 @@ public class AdminAdministradorServlet extends AdminServletBase {
                 ok(response, activo ? "Cuenta activada." : "Cuenta desactivada.");
             } else if ("password".equals(accion)) {
                 String password = texto(json, "password");
-                if (password.length() < 6) {
-                    error(response, 400, "La contraseña debe tener al menos 6 caracteres.");
+                if (!Validador.esPasswordValida(password)) {
+                    error(response, 400, Validador.MSG_PASSWORD_CORTA);
                 } else {
                     dao.cambiarPassword(entero(json, "id"), PasswordUtil.cifrar(password));
                     ok(response, "Contraseña actualizada.");

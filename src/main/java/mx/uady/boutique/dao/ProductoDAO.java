@@ -16,23 +16,15 @@ public class ProductoDAO {
             + "WHERE p.activo = 1";
 
     public List<Producto> listarActivos() throws SQLException {
-        List<Producto> r = new ArrayList<>();
+        List<Producto> productos = new ArrayList<>();
         try (Connection con = ConexionBD.obtenerConexion();
              PreparedStatement ps = con.prepareStatement(SELECT + " ORDER BY p.id_producto");
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
-                Producto p = new Producto();
-                p.setId(rs.getInt(1));
-                p.setNombre(rs.getString(2));
-                p.setDescripcion(rs.getString(3));
-                p.setPrecio(rs.getDouble(4));
-                p.setImagen(rs.getString(5));
-                p.setIdCategoria(rs.getInt(6));
-                p.setCategoria(rs.getString(7));
-                r.add(p);
+                productos.add(mapear(rs));
             }
         }
-        return r;
+        return productos;
     }
 
     public Producto buscarPorId(int id) throws SQLException {
@@ -40,32 +32,21 @@ public class ProductoDAO {
              PreparedStatement ps = con.prepareStatement(SELECT + " AND p.id_producto = ?")) {
             ps.setInt(1, id);
             try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    Producto p = new Producto();
-                    p.setId(rs.getInt(1));
-                    p.setNombre(rs.getString(2));
-                    p.setDescripcion(rs.getString(3));
-                    p.setPrecio(rs.getDouble(4));
-                    p.setImagen(rs.getString(5));
-                    p.setIdCategoria(rs.getInt(6));
-                    p.setCategoria(rs.getString(7));
-                    return p;
-                }
+                return rs.next() ? mapear(rs) : null;
             }
         }
-        return null;
     }
 
-    /** Cuenta los productos activos. (Nadie la usa todavía.) */
-    public int contar() throws SQLException {
-        int x = 0;
-        try (Connection con = ConexionBD.obtenerConexion();
-             PreparedStatement ps = con.prepareStatement("SELECT COUNT(*) FROM productos WHERE activo = 1");
-             ResultSet rs = ps.executeQuery()) {
-            if (rs.next()) {
-                x = rs.getInt(1);
-            }
-        }
-        return x;
+    /** Convierte la fila actual del ResultSet (columnas de {@link #SELECT}) en un Producto. */
+    private static Producto mapear(ResultSet rs) throws SQLException {
+        Producto producto = new Producto();
+        producto.setId(rs.getInt(1));
+        producto.setNombre(rs.getString(2));
+        producto.setDescripcion(rs.getString(3));
+        producto.setPrecio(rs.getDouble(4));
+        producto.setImagen(rs.getString(5));
+        producto.setIdCategoria(rs.getInt(6));
+        producto.setCategoria(rs.getString(7));
+        return producto;
     }
 }
