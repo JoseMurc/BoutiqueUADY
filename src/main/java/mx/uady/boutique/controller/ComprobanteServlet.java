@@ -11,13 +11,20 @@ import java.sql.SQLException;
 import mx.uady.boutique.service.ComprobanteService;
 import mx.uady.boutique.util.JsonUtil;
 
-/** GET /api/comprobante?id=5 : descarga el comprobante .txt de un pedido propio. */
+/**
+ * GET /api/comprobante?id=5 : descarga el comprobante .txt de un pedido propio.
+ * La ruta está protegida por {@code AutenticacionFilter}.
+ */
 @WebServlet("/api/comprobante")
 public class ComprobanteServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
     private final ComprobanteService servicio = new ComprobanteService();
 
+    /**
+     * Envía el comprobante como archivo adjunto ({@code Content-Disposition: attachment}).
+     * Responde 400 si el id no es número y 404 si el pedido no existe o es de otro usuario.
+     */
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {

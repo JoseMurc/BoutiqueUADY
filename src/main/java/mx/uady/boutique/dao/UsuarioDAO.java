@@ -7,12 +7,18 @@ import java.sql.SQLException;
 import mx.uady.boutique.model.Usuario;
 
 /**
- * Acceso a la tabla {@code usuarios}. Todas las consultas usan {@link PreparedStatement}.
+ * Acceso a la tabla {@code usuarios}. Todas las consultas usan {@link PreparedStatement}
+ * y lanzan {@link SQLException} si fallan.
+ * <p>
+ * Los métodos no son {@code final} para que las pruebas unitarias usen un DAO en memoria.
  */
 public class UsuarioDAO {
 
     /**
      * Indica si ya existe un usuario con ese correo.
+     *
+     * @param correo correo a revisar
+     * @return {@code true} si el correo ya está registrado
      */
     public boolean existeCorreo(String correo) throws SQLException {
         String sql = "SELECT id_usuario FROM usuarios WHERE correo = ?";
@@ -28,6 +34,7 @@ public class UsuarioDAO {
     /**
      * Inserta un nuevo usuario.
      *
+     * @param usuario datos del usuario con la contraseña ya cifrada
      * @return {@code true} si se insertó el registro
      */
     public boolean insertar(Usuario usuario) throws SQLException {
@@ -47,6 +54,7 @@ public class UsuarioDAO {
     /**
      * Busca un usuario por correo.
      *
+     * @param correo correo con el que inicia sesión
      * @return el usuario (id, nombre y hash) si existe exactamente una coincidencia; si no, {@code null}
      */
     public Usuario buscarPorCorreo(String correo) throws SQLException {

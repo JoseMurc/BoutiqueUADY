@@ -14,6 +14,9 @@ import mx.uady.boutique.model.ItemCarrito;
  * Acceso a las tablas {@code carritos} y {@code detalle_carrito}.
  * El nombre, precio e imagen de cada línea se leen siempre de {@code productos}
  * (el navegador solo manda id, talla y cantidad que se toman en cuenta).
+ * <p>
+ * Los métodos que reciben una {@link Connection} trabajan dentro de la transacción del pedido.
+ * Todos lanzan {@link SQLException} si falla la consulta.
  */
 public class CarritoDAO {
 
@@ -43,7 +46,12 @@ public class CarritoDAO {
         }
     }
 
-    /** Devuelve el carrito del usuario en el orden en que se guardó, con precios de la base. */
+    /**
+     * Devuelve el carrito del usuario en el orden en que se guardó, con precios de la base.
+     *
+     * @param idUsuario usuario con sesión
+     * @return líneas del carrito; lista vacía si no tiene carrito
+     */
     public List<ItemCarrito> listar(int idUsuario) throws SQLException {
         String sql = "SELECT p.id_producto, d.talla, p.nombre, p.precio, p.imagen, d.cantidad "
                 + "FROM carritos c "
@@ -72,6 +80,9 @@ public class CarritoDAO {
     /**
      * Reemplaza el carrito completo del usuario dentro de una transacción.
      * Las líneas cuyo producto no exista o esté inactivo se ignoran.
+     *
+     * @param idUsuario usuario con sesión
+     * @param items     líneas ya validadas por {@code CarritoService}
      */
     public void reemplazar(int idUsuario, List<ItemCarrito> items) throws SQLException {
         try (Connection con = ConexionBD.obtenerConexion()) {
@@ -114,6 +125,10 @@ public class CarritoDAO {
     /**
      * Renglones del carrito con el nombre y el precio ACTUALES de la tabla productos,
      * leídos dentro de la transacción del pedido. Los productos inactivos se omiten.
+     *
+     * @param con       conexión de la transacción del pedido
+     * @param idUsuario usuario que confirma el pedido
+     * @return renglones listos para el pedido
      */
     public List<DetallePedido> leerParaPedido(Connection con, int idUsuario) throws SQLException {
         String sql = "SELECT p.id_producto, p.nombre, d.talla, d.cantidad, p.precio "
@@ -138,7 +153,12 @@ public class CarritoDAO {
         return detalles;
     }
 
-    /** Vacía el carrito del usuario dentro de la transacción del pedido. */
+    /**
+     * Vacía el carrito del usuario dentro de la transacción del pedido.
+     *
+     * @param con       conexión de la transacción del pedido
+     * @param idUsuario usuario que confirmó el pedido
+     */
     public void vaciar(Connection con, int idUsuario) throws SQLException {
         try (PreparedStatement ps = con.prepareStatement("DELETE d FROM detalle_carrito d "
                 + "JOIN carritos c ON c.id_carrito = d.id_carrito WHERE c.id_usuario = ?")) {

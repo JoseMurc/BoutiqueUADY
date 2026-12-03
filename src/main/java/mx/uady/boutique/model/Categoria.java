@@ -1,5 +1,6 @@
 package mx.uady.boutique.model;
 
+/** Categoría de productos (tabla {@code categorias}): playeras, sudaderas, gorras, accesorios. */
 public class Categoria {
 
     private int id;
@@ -8,6 +9,12 @@ public class Categoria {
     public Categoria() {
     }
 
+    /**
+     * Crea una categoría con sus datos.
+     *
+     * @param id     identificador de la categoría
+     * @param nombre nombre que se muestra en el catálogo
+     */
     public Categoria(int id, String nombre) {
         this.id = id;
         this.nombre = nombre;

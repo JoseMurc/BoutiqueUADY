@@ -26,6 +26,7 @@ public final class ConexionBD {
     /**
      * Abre una nueva conexión. Quien la solicita debe cerrarla (try-with-resources).
      *
+     * @return conexión nueva con la base {@code boutique_uady}
      * @throws SQLException si no se puede conectar a la base de datos
      */
     public static Connection obtenerConexion() throws SQLException {

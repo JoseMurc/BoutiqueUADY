@@ -14,11 +14,17 @@ public class CatalogoService {
     private final ProductoDAO productoDAO;
     private final InventarioDAO inventarioDAO;
 
+    /** Crea el servicio con los DAO reales, conectados a MySQL. */
     public CatalogoService() {
         this(new ProductoDAO(), new InventarioDAO());
     }
 
-    /** Permite usar DAO de prueba (en memoria) en las pruebas unitarias. */
+    /**
+     * Crea el servicio con los DAO indicados (las pruebas usan unos en memoria).
+     *
+     * @param productoDAO   lectura de productos activos
+     * @param inventarioDAO lectura de existencias
+     */
     public CatalogoService(ProductoDAO productoDAO, InventarioDAO inventarioDAO) {
         this.productoDAO = productoDAO;
         this.inventarioDAO = inventarioDAO;
@@ -30,6 +36,8 @@ public class CatalogoService {
      *
      * @param sucursal id de la sucursal; vacío o null = todas las sucursales
      * @param talla    talla pedida; vacío o null = cualquiera
+     * @return productos con su disponibilidad filtrada
+     * @throws SQLException si falla la base de datos
      */
     public List<Producto> filtrar(String sucursal, String talla) throws SQLException {
         List<Disponibilidad> inventario = inventarioDAO.listarTodas();
@@ -73,7 +81,13 @@ public class CatalogoService {
         return texto == null || texto.isEmpty();
     }
 
-    /** Un producto con su disponibilidad completa, o null si no existe. */
+    /**
+     * Un producto con su disponibilidad completa (también la agotada), para la vista de detalle.
+     *
+     * @param id id del producto
+     * @return el producto, o {@code null} si no existe o está inactivo
+     * @throws SQLException si falla la base de datos
+     */
     public Producto detalle(int id) throws SQLException {
         Producto producto = productoDAO.buscarPorId(id);
         if (producto != null) {

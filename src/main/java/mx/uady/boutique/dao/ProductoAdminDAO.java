@@ -10,10 +10,19 @@ import java.util.List;
 import mx.uady.boutique.model.Producto;
 import mx.uady.boutique.model.ProductoSucursal;
 
-/** Alta y edición de productos desde el panel del administrador de sucursal. */
+/**
+ * Alta y edición de productos desde el panel del administrador de sucursal (tabla {@code productos}).
+ * <p>
+ * Todos los métodos lanzan {@link SQLException} si falla la consulta.
+ */
 public class ProductoAdminDAO {
 
-    /** Productos presentes en la sucursal con el total de sus existencias ahí. */
+    /**
+     * Productos presentes en la sucursal con el total de sus existencias ahí.
+     *
+     * @param idSucursal sucursal del administrador
+     * @return productos ordenados por nombre
+     */
     public List<ProductoSucursal> productosDeSucursal(int idSucursal) throws SQLException {
         List<ProductoSucursal> lista = new ArrayList<>();
         String sql = "SELECT p.id_producto, p.nombre, p.descripcion, p.precio, p.imagen, p.id_categoria, c.nombre, "
@@ -44,7 +53,13 @@ public class ProductoAdminDAO {
         return lista;
     }
 
-    /** Productos activos del catálogo que la sucursal aún no ofrece (solo id y nombre). */
+    /**
+     * Productos activos del catálogo que la sucursal aún no ofrece (solo id y nombre),
+     * para la opción "Agregar producto existente".
+     *
+     * @param idSucursal sucursal del administrador
+     * @return productos ordenados por nombre
+     */
     public List<Producto> productosFueraDeSucursal(int idSucursal) throws SQLException {
         List<Producto> lista = new ArrayList<>();
         String sql = "SELECT p.id_producto, p.nombre FROM productos p WHERE p.activo = 1 AND NOT EXISTS "
@@ -65,7 +80,12 @@ public class ProductoAdminDAO {
         return lista;
     }
 
-    /** Inserta el producto (activo) y devuelve su id. */
+    /**
+     * Inserta el producto como activo.
+     *
+     * @param producto nombre, descripción, precio, imagen y categoría ya validados
+     * @return id generado del producto
+     */
     public int crear(Producto producto) throws SQLException {
         try (Connection con = ConexionBD.obtenerConexion();
              PreparedStatement ps = con.prepareStatement(
@@ -84,6 +104,11 @@ public class ProductoAdminDAO {
         }
     }
 
+    /**
+     * Guarda los cambios de nombre, descripción, precio, imagen y categoría de un producto.
+     *
+     * @param producto producto con su id y los datos nuevos
+     */
     public void actualizar(Producto producto) throws SQLException {
         try (Connection con = ConexionBD.obtenerConexion();
              PreparedStatement ps = con.prepareStatement(

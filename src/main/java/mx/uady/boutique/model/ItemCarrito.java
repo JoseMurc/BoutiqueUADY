@@ -1,12 +1,13 @@
 package mx.uady.boutique.model;
 
 /**
- * Una línea del carrito de un usuario (tabla {@code carrito_usuario}).
+ * Una línea del carrito de un usuario (tablas {@code carritos} y {@code detalle_carrito}).
  * Los nombres de los campos son los mismos que usa el JSON que intercambia carrito.js
  * ({@code id, talla, nombre, precio, imagen, cantidad}).
  */
 public class ItemCarrito {
 
+    /** Id del producto como texto, igual que lo manda {@code carrito.js}. */
     private String id;
     private String talla;
     private String nombre;
@@ -17,6 +18,16 @@ public class ItemCarrito {
     public ItemCarrito() {
     }
 
+    /**
+     * Crea una línea del carrito con todos sus datos.
+     *
+     * @param id       id del producto
+     * @param talla    talla elegida, o cadena vacía si el producto no maneja tallas
+     * @param nombre   nombre del producto
+     * @param precio   precio unitario
+     * @param imagen   ruta de la imagen del producto
+     * @param cantidad piezas
+     */
     public ItemCarrito(String id, String talla, String nombre, double precio, String imagen, int cantidad) {
         this.id = id;
         this.talla = talla;

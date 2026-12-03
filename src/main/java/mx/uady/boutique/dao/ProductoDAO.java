@@ -8,6 +8,12 @@ import java.util.ArrayList;
 import java.util.List;
 import mx.uady.boutique.model.Producto;
 
+/**
+ * Lectura de productos activos para el catálogo público (tabla {@code productos}
+ * con el nombre de su categoría).
+ * <p>
+ * Todos los métodos lanzan {@link SQLException} si falla la consulta.
+ */
 public class ProductoDAO {
 
     private static final String SELECT = "SELECT p.id_producto, p.nombre, p.descripcion, p.precio, p.imagen, "
@@ -15,6 +21,11 @@ public class ProductoDAO {
             + "FROM productos p JOIN categorias c ON c.id_categoria = p.id_categoria "
             + "WHERE p.activo = 1";
 
+    /**
+     * Productos activos del catálogo, en orden de id y sin disponibilidad.
+     *
+     * @return productos activos
+     */
     public List<Producto> listarActivos() throws SQLException {
         List<Producto> productos = new ArrayList<>();
         try (Connection con = ConexionBD.obtenerConexion();
@@ -27,6 +38,12 @@ public class ProductoDAO {
         return productos;
     }
 
+    /**
+     * Un producto activo por su id.
+     *
+     * @param id id del producto
+     * @return el producto, o {@code null} si no existe o está inactivo
+     */
     public Producto buscarPorId(int id) throws SQLException {
         try (Connection con = ConexionBD.obtenerConexion();
              PreparedStatement ps = con.prepareStatement(SELECT + " AND p.id_producto = ?")) {

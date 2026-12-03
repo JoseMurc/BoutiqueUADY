@@ -23,6 +23,14 @@ public class RegistroServlet extends HttpServlet {
 
     private final AutenticacionService servicio = new AutenticacionService();
 
+    /**
+     * Crea la cuenta con los campos del formulario de registro. Si los datos no son válidos o el
+     * correo ya existe, responde 200 con {@code ok: false} y el mensaje para el usuario.
+     *
+     * @param request  petición con los campos del formulario
+     * @param response respuesta JSON {@code {ok, mensaje}}
+     * @throws IOException si no se puede escribir la respuesta
+     */
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
         request.setCharacterEncoding("UTF-8");

@@ -8,13 +8,27 @@ import java.util.ArrayList;
 import java.util.List;
 import mx.uady.boutique.model.Administrador;
 
-/** Acceso a la tabla administradores (cuentas llave, principal y de sucursal). */
+/**
+ * Acceso a la tabla {@code administradores} (cuentas llave, principal y de sucursal).
+ * <p>
+ * Las operaciones de cambio solo afectan cuentas con rol {@code sucursal}: la cuenta llave y la
+ * del administrador principal no se pueden desactivar ni cambiar desde el panel.
+ * <p>
+ * Todos los métodos usan {@link java.sql.PreparedStatement} y lanzan {@link java.sql.SQLException}
+ * si falla la consulta.
+ */
 public class AdministradorDAO {
 
     private static final String SELECT = "SELECT a.id_admin, a.nombre, a.correo, a.password_hash, a.rol, "
             + "a.id_sucursal, a.activo, s.nombre AS sucursal "
             + "FROM administradores a LEFT JOIN sucursales s ON s.id_sucursal = a.id_sucursal ";
 
+    /**
+     * Busca una cuenta de administrador por su correo, con el nombre de su sucursal.
+     *
+     * @param correo correo de la cuenta
+     * @return la cuenta (activa o no), o {@code null} si no existe
+     */
     public Administrador buscarPorCorreo(String correo) throws SQLException {
         try (Connection con = ConexionBD.obtenerConexion();
              PreparedStatement ps = con.prepareStatement(SELECT + "WHERE a.correo = ?")) {
@@ -25,7 +39,11 @@ public class AdministradorDAO {
         }
     }
 
-    /** Cuentas principal y de sucursal (la llave no se administra desde el panel). */
+    /**
+     * Cuentas principal y de sucursal, primero la principal (la llave no se administra desde el panel).
+     *
+     * @return lista de cuentas con el nombre de su sucursal
+     */
     public List<Administrador> listar() throws SQLException {
         List<Administrador> lista = new ArrayList<>();
         try (Connection con = ConexionBD.obtenerConexion();
@@ -39,6 +57,14 @@ public class AdministradorDAO {
         return lista;
     }
 
+    /**
+     * Crea una cuenta activa de administrador de sucursal.
+     *
+     * @param nombre     nombre del administrador
+     * @param correo     correo con el que inicia sesión (debe ser único)
+     * @param hash       hash BCrypt de la contraseña
+     * @param idSucursal sucursal que va a administrar
+     */
     public void crearDeSucursal(String nombre, String correo, String hash, int idSucursal) throws SQLException {
         try (Connection con = ConexionBD.obtenerConexion();
              PreparedStatement ps = con.prepareStatement(
@@ -51,6 +77,12 @@ public class AdministradorDAO {
         }
     }
 
+    /**
+     * Activa o da de baja lógica una cuenta de sucursal.
+     *
+     * @param idAdmin cuenta a cambiar
+     * @param activo  {@code true} para activar, {@code false} para desactivar
+     */
     public void cambiarActivo(int idAdmin, boolean activo) throws SQLException {
         try (Connection con = ConexionBD.obtenerConexion();
              PreparedStatement ps = con.prepareStatement(
@@ -61,6 +93,12 @@ public class AdministradorDAO {
         }
     }
 
+    /**
+     * Cambia la contraseña de una cuenta de sucursal.
+     *
+     * @param idAdmin cuenta a cambiar
+     * @param hash    hash BCrypt de la nueva contraseña
+     */
     public void cambiarPassword(int idAdmin, String hash) throws SQLException {
         try (Connection con = ConexionBD.obtenerConexion();
              PreparedStatement ps = con.prepareStatement(
@@ -71,6 +109,11 @@ public class AdministradorDAO {
         }
     }
 
+    /**
+     * Cuenta los administradores de sucursal activos, para el resumen del administrador principal.
+     *
+     * @return número de cuentas activas con rol {@code sucursal}
+     */
     public int contarActivosDeSucursal() throws SQLException {
         try (Connection con = ConexionBD.obtenerConexion();
              PreparedStatement ps = con.prepareStatement(
@@ -80,7 +123,12 @@ public class AdministradorDAO {
         }
     }
 
-    /** Nombres de los administradores activos de una sucursal, separados por coma. */
+    /**
+     * Nombres de los administradores activos de una sucursal.
+     *
+     * @param idSucursal sucursal a consultar
+     * @return nombres separados por coma, o {@code null} si no tiene administradores
+     */
     public String nombresDeSucursal(int idSucursal) throws SQLException {
         try (Connection con = ConexionBD.obtenerConexion();
              PreparedStatement ps = con.prepareStatement(

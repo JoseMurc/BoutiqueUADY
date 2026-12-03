@@ -16,13 +16,22 @@ import java.nio.charset.StandardCharsets;
  */
 public final class SesionUtil {
 
+    /** Atributo de sesión con el id del cliente. */
     public static final String USUARIO_ID = "usuario_id";
+    /** Atributo de sesión con el nombre del cliente. */
     public static final String USUARIO_NOMBRE = "usuario_nombre";
+    /** Cookie con el nombre para el saludo de las páginas .html; no da acceso a nada. */
     public static final String COOKIE_NOMBRE = "usuario_nombre";
 
     private SesionUtil() {
     }
 
+    /**
+     * Indica si hay un cliente con sesión iniciada.
+     *
+     * @param request petición
+     * @return {@code true} si la sesión tiene {@value #USUARIO_ID}
+     */
     public static boolean haySesion(HttpServletRequest request) {
         HttpSession sesion = request.getSession(false);
         return sesion != null && sesion.getAttribute(USUARIO_ID) != null;
@@ -31,6 +40,9 @@ public final class SesionUtil {
     /**
      * Id del usuario con sesión. Las rutas privadas ya pasaron por AutenticacionFilter,
      * así que la sesión existe (refactorización 9: antes cada servlet repetía este cast).
+     *
+     * @param request petición de una ruta privada
+     * @return id del usuario guardado en la sesión
      */
     public static int idUsuario(HttpServletRequest request) {
         return ((Number) request.getSession(false).getAttribute(USUARIO_ID)).intValue();

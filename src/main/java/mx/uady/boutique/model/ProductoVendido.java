@@ -7,6 +7,13 @@ public class ProductoVendido {
     private int unidades;
     private double importe;
 
+    /**
+     * Crea un renglón del reporte.
+     *
+     * @param nombre   nombre del producto
+     * @param unidades piezas vendidas (sin pedidos cancelados)
+     * @param importe  dinero vendido (cantidad × precio unitario)
+     */
     public ProductoVendido(String nombre, int unidades, double importe) {
         this.nombre = nombre;
         this.unidades = unidades;

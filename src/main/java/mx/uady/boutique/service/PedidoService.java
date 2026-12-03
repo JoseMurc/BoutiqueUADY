@@ -22,7 +22,9 @@ import mx.uady.boutique.model.Sucursal;
  */
 public class PedidoService {
 
+    /** Mensaje cuando la sucursal no existe o está inactiva. */
     public static final String MSG_SUCURSAL_INVALIDA = "Selecciona una sucursal válida.";
+    /** Mensaje cuando el usuario confirma con el carrito vacío. */
     public static final String MSG_CARRITO_VACIO = "Tu carrito está vacío.";
 
     private final SucursalDAO sucursalDAO;
@@ -30,10 +32,19 @@ public class PedidoService {
     private final InventarioDAO inventarioDAO;
     private final PedidoDAO pedidoDAO;
 
+    /** Crea el servicio con los DAO reales, conectados a MySQL. */
     public PedidoService() {
         this(new SucursalDAO(), new CarritoDAO(), new InventarioDAO(), new PedidoDAO());
     }
 
+    /**
+     * Crea el servicio con los DAO indicados.
+     *
+     * @param sucursalDAO   lectura de la sucursal escogida
+     * @param carritoDAO    lectura y vaciado del carrito
+     * @param inventarioDAO revisión y descuento de existencias
+     * @param pedidoDAO     inserción del pedido
+     */
     public PedidoService(SucursalDAO sucursalDAO, CarritoDAO carritoDAO,
                          InventarioDAO inventarioDAO, PedidoDAO pedidoDAO) {
         this.sucursalDAO = sucursalDAO;
@@ -46,7 +57,12 @@ public class PedidoService {
      * Confirma el pedido del usuario en la sucursal indicada. Todo ocurre en una sola transacción:
      * si falta existencia de cualquier producto no se descuenta nada ni se crea el pedido.
      *
+     * @param idUsuario  usuario con sesión
+     * @param idSucursal sucursal donde recogerá y pagará
      * @return el pedido creado con su ID global y su número de pedido personal
+     * @throws SQLException                       si falla la base de datos
+     * @throws ValidacionException                si la sucursal no es válida o el carrito está vacío
+     * @throws ExistenciasInsuficientesException si no alcanzan las piezas de algún renglón
      */
     public Pedido confirmarPedido(int idUsuario, int idSucursal)
             throws SQLException, ValidacionException, ExistenciasInsuficientesException {

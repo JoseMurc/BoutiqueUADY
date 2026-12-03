@@ -36,6 +36,11 @@ public class PedidoServlet extends HttpServlet {
     private final PedidoDAO pedidoDAO = new PedidoDAO();
     private final Gson gson = new Gson();
 
+    /**
+     * Confirma el carrito como pedido en la sucursal {@code idSucursal}. Responde
+     * {@code {ok, idPedido, numeroUsuario, total, sucursal, datosSucursal}}; 400 si los datos
+     * o la sucursal no son válidos o el carrito está vacío, y 409 si no alcanzan las existencias.
+     */
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -71,6 +76,7 @@ public class PedidoServlet extends HttpServlet {
         }
     }
 
+    /** Devuelve el historial de pedidos del usuario con sesión, el más reciente primero. */
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {

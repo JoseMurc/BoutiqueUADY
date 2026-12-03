@@ -4,6 +4,12 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
+/**
+ * Pedido de un cliente (tabla {@code pedidos}) con sus renglones.
+ * <p>
+ * Tiene dos números: {@code idPedido}, el ID global de la tienda, y {@code numeroUsuario},
+ * el número de pedido personal del cliente. Se usa en Mis pedidos, en la confirmación y en el comprobante.
+ */
 public class Pedido {
 
     /** ID global del pedido (único en toda la tienda). */
@@ -13,11 +19,13 @@ public class Pedido {
     private int idUsuario;
     private String cliente;
     private int idSucursal;
+    /** Nombre de la sucursal donde se recoge y se paga. */
     private String sucursal;
     /** Dirección, horario y pagos de la sucursal (solo se llena para el comprobante). */
     private Sucursal datosSucursal;
     private Date fecha;
     private double total;
+    /** Texto de un {@link EstadoPedido}, por ejemplo {@code "pendiente"}. */
     private String estado;
     private List<DetallePedido> detalles = new ArrayList<>();
 

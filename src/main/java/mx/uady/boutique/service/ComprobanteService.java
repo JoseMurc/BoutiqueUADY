@@ -8,7 +8,12 @@ import mx.uady.boutique.model.DetallePedido;
 import mx.uady.boutique.model.Pedido;
 import mx.uady.boutique.model.Sucursal;
 
-/** Genera el comprobante de compra en texto plano (.txt). */
+/**
+ * Genera el comprobante de compra en texto plano (.txt) que descarga el cliente.
+ * <p>
+ * Incluye el número de pedido personal, el ID global, los renglones, el total y dónde
+ * recoger y pagar: dirección, enlace de Google Maps, horario y formas de pago de la sucursal.
+ */
 public class ComprobanteService {
 
     private static final String DOBLE = "==========================================";
@@ -16,15 +21,28 @@ public class ComprobanteService {
 
     private final PedidoDAO pedidoDAO;
 
+    /** Crea el servicio con los DAO reales, conectados a MySQL. */
     public ComprobanteService() {
         this(new PedidoDAO());
     }
 
+    /**
+     * Crea el servicio con el DAO indicado (las pruebas usan uno en memoria).
+     *
+     * @param pedidoDAO lectura de pedidos
+     */
     public ComprobanteService(PedidoDAO pedidoDAO) {
         this.pedidoDAO = pedidoDAO;
     }
 
-    /** Comprobante de un pedido del usuario, o null si el pedido no existe o no es suyo. */
+    /**
+     * Comprobante de un pedido del usuario.
+     *
+     * @param idPedido  ID global del pedido
+     * @param idUsuario usuario con sesión
+     * @return el texto del comprobante, o {@code null} si el pedido no existe o no es suyo
+     * @throws SQLException si falla la base de datos
+     */
     public String generarDePedido(int idPedido, int idUsuario) throws SQLException {
         Pedido pedido = pedidoDAO.buscarDeUsuario(idPedido, idUsuario);
         return pedido == null ? null : generarTexto(pedido);
@@ -33,6 +51,9 @@ public class ComprobanteService {
     /**
      * Texto del comprobante: datos del pedido (número personal e ID), renglones, total
      * y la dirección, enlace de Google Maps, horario y pagos de la sucursal elegida.
+     *
+     * @param pedido pedido con sus renglones; si no trae datos de sucursal se omite esa sección
+     * @return texto del comprobante, una línea por dato
      */
     public String generarTexto(Pedido pedido) {
         StringBuilder t = new StringBuilder();

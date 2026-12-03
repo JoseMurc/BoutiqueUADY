@@ -25,6 +25,7 @@ public class AdminSesionServlet extends AdminServletBase {
     private static final long serialVersionUID = 1L;
     private final AdminAutenticacionService servicio = new AdminAutenticacionService();
 
+    /** Informa si existe la llave del paso 1 y, si hay sesión del panel, el nombre, rol y sucursal. */
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -40,6 +41,10 @@ public class AdminSesionServlet extends AdminServletBase {
         JsonUtil.enviar(response, HttpServletResponse.SC_OK, m);
     }
 
+    /**
+     * Paso 2: login del panel con {@code correo} y {@code password}. Responde 401 si antes no se
+     * entró con la cuenta llave; si las credenciales fallan responde 200 con {@code ok: false} y el mensaje.
+     */
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -66,6 +71,7 @@ public class AdminSesionServlet extends AdminServletBase {
         }
     }
 
+    /** Cierra la sesión del panel. */
     @Override
     protected void doDelete(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {

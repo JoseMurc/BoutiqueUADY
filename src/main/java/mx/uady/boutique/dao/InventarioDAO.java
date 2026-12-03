@@ -8,14 +8,29 @@ import java.util.ArrayList;
 import java.util.List;
 import mx.uady.boutique.model.Disponibilidad;
 
+/**
+ * Existencias que consulta el catálogo público y que descuenta la confirmación de pedidos
+ * (tabla {@code inventario}).
+ * <p>
+ * Todos los métodos lanzan {@link SQLException} si falla la consulta.
+ */
 public class InventarioDAO {
 
-    /** Existencias de todos los productos en las sucursales activas. */
+    /**
+     * Existencias de todos los productos en las sucursales activas.
+     *
+     * @return filas de inventario con el nombre de la sucursal
+     */
     public List<Disponibilidad> listarTodas() throws SQLException {
         return consultar(0);
     }
 
-    /** Existencias de un solo producto en las sucursales activas. */
+    /**
+     * Existencias de un solo producto en las sucursales activas.
+     *
+     * @param idProducto producto a consultar
+     * @return filas de inventario del producto con el nombre de la sucursal
+     */
     public List<Disponibilidad> listarPorProducto(int idProducto) throws SQLException {
         return consultar(idProducto);
     }
@@ -44,7 +59,14 @@ public class InventarioDAO {
 
     /**
      * Existencias de un producto/talla en la sucursal, bloqueando la fila hasta el fin
-     * de la transacción (evita vender dos veces la misma pieza). 0 si no hay fila.
+     * de la transacción ({@code SELECT ... FOR UPDATE}): si dos clientes compran la última pieza
+     * a la vez, el segundo espera y ya ve las existencias descontadas.
+     *
+     * @param con        conexión de la transacción del pedido
+     * @param idProducto producto
+     * @param idSucursal sucursal
+     * @param talla      talla, o cadena vacía si el producto no maneja tallas
+     * @return existencias actuales, o 0 si no hay fila
      */
     public int existenciasBloqueadas(Connection con, int idProducto, int idSucursal, String talla)
             throws SQLException {
@@ -59,7 +81,15 @@ public class InventarioDAO {
         }
     }
 
-    /** Resta la cantidad vendida a las existencias (dentro de la transacción del pedido). */
+    /**
+     * Resta la cantidad vendida a las existencias (dentro de la transacción del pedido).
+     *
+     * @param con        conexión de la transacción del pedido
+     * @param idProducto producto
+     * @param idSucursal sucursal
+     * @param talla      talla, o cadena vacía si el producto no maneja tallas
+     * @param cantidad   piezas vendidas
+     */
     public void descontar(Connection con, int idProducto, int idSucursal, String talla, int cantidad)
             throws SQLException {
         try (PreparedStatement ps = con.prepareStatement("UPDATE inventario SET existencias = existencias - ? "

@@ -26,6 +26,10 @@ public class AdminAdministradorServlet extends AdminServletBase {
     private final AdministradorDAO dao = new AdministradorDAO();
     private final SucursalDAO sucursalDAO = new SucursalDAO();
 
+    /**
+     * Lista las cuentas principal y de sucursal y las sucursales activas para el formulario.
+     * Responde 403 si quien pide no es el administrador principal.
+     */
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -44,6 +48,11 @@ public class AdminAdministradorServlet extends AdminServletBase {
         }
     }
 
+    /**
+     * Crea una cuenta de sucursal, la activa o desactiva, o cambia su contraseña según {@code accion}.
+     * Responde {@code {ok, mensaje}}; 400 si faltan datos, el correo no es válido o ya existe,
+     * o la contraseña tiene menos de 8 caracteres; 403 si no es el administrador principal.
+     */
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {

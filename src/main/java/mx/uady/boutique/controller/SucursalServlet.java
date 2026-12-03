@@ -20,6 +20,7 @@ public class SucursalServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
     private final SucursalDAO dao = new SucursalDAO();
 
+    /** Devuelve las sucursales activas; responde 500 si falla la base de datos. */
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {

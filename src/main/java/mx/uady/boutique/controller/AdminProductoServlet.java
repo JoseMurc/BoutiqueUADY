@@ -41,6 +41,10 @@ public class AdminProductoServlet extends AdminServletBase {
     private final ProductoAdminService servicio = new ProductoAdminService();
     private final CategoriaDAO categoriaDAO = new CategoriaDAO();
 
+    /**
+     * Devuelve las categorías, los productos de la sucursal con sus existencias y los productos
+     * del catálogo que la sucursal todavía no ofrece.
+     */
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -61,6 +65,11 @@ public class AdminProductoServlet extends AdminServletBase {
         }
     }
 
+    /**
+     * Atiende el formulario de productos según {@code accion}: {@code crear}, {@code editar},
+     * {@code baja} o {@code alta_existente}. Responde 400 si faltan datos o la imagen no es
+     * JPG, PNG o WEBP, y 403 si el producto no está en la sucursal del administrador.
+     */
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -162,7 +171,9 @@ public class AdminProductoServlet extends AdminServletBase {
     }
 
     /**
-     * Guarda la imagen subida en "fotos boutique/" de la aplicación desplegada.
+     * Guarda la imagen subida en "fotos boutique/" de la aplicación desplegada, con un nombre
+     * nuevo (fecha y número aleatorio) para no reemplazar otra imagen.
+     *
      * @return ruta relativa de la imagen, "" si no se subió nada, null si el tipo no es válido
      */
     private String guardarImagen(HttpServletRequest request) throws IOException, ServletException {

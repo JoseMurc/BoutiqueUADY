@@ -14,14 +14,28 @@ import mx.uady.boutique.model.DetallePedido;
 import mx.uady.boutique.model.EstadoPedido;
 import mx.uady.boutique.model.PedidoSucursal;
 
-/** Pedidos de una sucursal y su cambio de estado (panel del administrador de sucursal). */
+/**
+ * Pedidos de una sucursal y su cambio de estado (panel del administrador de sucursal).
+ * <p>
+ * Todos los métodos lanzan {@link SQLException} si falla la consulta.
+ */
 public class PedidoAdminDAO {
 
+    /** Mensaje cuando el pedido no existe. */
     public static final String MSG_NO_EXISTE = "El pedido no existe.";
+    /** Mensaje cuando el pedido pertenece a otra sucursal. */
     public static final String MSG_OTRA_SUCURSAL = "Ese pedido es de otra sucursal.";
+    /** Mensaje cuando se intenta cambiar un pedido ya entregado. */
     public static final String MSG_YA_ENTREGADO = "Un pedido entregado ya no cambia de estado.";
 
-    /** Pedidos de una sucursal (opcionalmente de un estado) con cliente y renglones; {@code limite = 0} = todos. */
+    /**
+     * Pedidos de una sucursal con los datos del cliente y sus renglones, el más reciente primero.
+     *
+     * @param idSucursal sucursal a consultar
+     * @param estado     solo los pedidos de este estado, o {@code null} para todos
+     * @param limite     máximo de pedidos; 0 = sin límite
+     * @return pedidos de la sucursal
+     */
     public List<PedidoSucursal> pedidosDeSucursal(int idSucursal, EstadoPedido estado, int limite) throws SQLException {
         String sql = "SELECT p.id_pedido, p.numero_usuario, p.fecha, p.total, p.estado, "
                 + "CONCAT(u.nombre, ' ', u.apellidos), u.correo, u.telefono "
@@ -84,6 +98,10 @@ public class PedidoAdminDAO {
      * Cambia el estado de un pedido de la sucursal en una transacción.
      * Al cancelar regresan las existencias; al reactivar un cancelado se vuelven a descontar.
      *
+     * @param idPedido   ID global del pedido
+     * @param idSucursal sucursal del administrador
+     * @param nuevo      estado al que pasa el pedido
+     * @throws SQLException          si falla la base de datos (se deshace la transacción)
      * @throws CambioEstadoException si el pedido no existe, es de otra sucursal o ya fue entregado
      */
     public void cambiarEstado(int idPedido, int idSucursal, EstadoPedido nuevo)
