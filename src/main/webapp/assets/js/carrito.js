@@ -3,6 +3,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // El carrito vive en la base de datos (api/carrito) y pertenece al usuario con sesion
     let carrito = [];
     let carritoCargado = false;
+    // Mismo límite que aplica el servidor (CarritoService.CANTIDAD_MAXIMA)
+    const CANTIDAD_MAXIMA = 99;
     const haySesion = () => document.cookie.split(';').some(c => c.trim().startsWith('usuario_nombre='));
 
     // Se descarta el carrito viejo que antes se guardaba en el navegador
@@ -136,26 +138,45 @@ document.addEventListener("DOMContentLoaded", () => {
             const subtotal = item.precio * item.cantidad;
             total += subtotal;
 
-            // Texto de talla solo para productos que la tienen
-            const etiquetaTalla = item.talla ? `<br><small>Talla: ${item.talla}</small>` : '';
-
+            // La fila se arma con nodos y textContent: el nombre del producto nunca se interpreta como HTML
             const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td>
-                    <div style="display:flex; align-items:center; gap:10px;">
-                        <img src="${item.imagen}" alt="${item.nombre}" onerror="this.onerror=null;this.src='fotos boutique/logotipoapp.jpg'" style="width:50px; height:50px; object-fit:contain; background:white; border-radius:5px;">
-                        <span>${item.nombre}${etiquetaTalla}</span>
-                    </div>
-                </td>
-                <td>$${item.precio.toFixed(2)}</td>
-                <td>
-                    <input type="number" min="1" value="${item.cantidad}" data-index="${index}" class="input-cantidad">
-                </td>
-                <td>$${subtotal.toFixed(2)}</td>
-                <td>
-                    <button class="btn-eliminar" data-index="${index}">Borrar</button>
-                </td>
-            `;
+            const celda = () => tr.appendChild(document.createElement('td'));
+
+            const producto = document.createElement('div');
+            producto.style.cssText = 'display:flex; align-items:center; gap:10px;';
+            const img = document.createElement('img');
+            img.src = item.imagen;
+            img.alt = item.nombre;
+            img.style.cssText = 'width:50px; height:50px; object-fit:contain; background:white; border-radius:5px;';
+            img.addEventListener('error', () => { img.src = 'fotos boutique/logotipoapp.jpg'; }, { once: true });
+            const nombre = document.createElement('span');
+            nombre.textContent = item.nombre;
+            if (item.talla) {
+                const talla = document.createElement('small');
+                talla.textContent = 'Talla: ' + item.talla;
+                nombre.append(document.createElement('br'), talla);
+            }
+            producto.append(img, nombre);
+            celda().appendChild(producto);
+
+            celda().textContent = `$${item.precio.toFixed(2)}`;
+
+            const cantidad = document.createElement('input');
+            cantidad.type = 'number';
+            cantidad.min = 1;
+            cantidad.max = CANTIDAD_MAXIMA;
+            cantidad.value = item.cantidad;
+            cantidad.dataset.index = index;
+            cantidad.className = 'input-cantidad';
+            celda().appendChild(cantidad);
+
+            celda().textContent = `$${subtotal.toFixed(2)}`;
+
+            const borrar = document.createElement('button');
+            borrar.className = 'btn-eliminar';
+            borrar.dataset.index = index;
+            borrar.textContent = 'Borrar';
+            celda().appendChild(borrar);
             listaCarrito.appendChild(tr);
         });
 
@@ -165,15 +186,12 @@ document.addEventListener("DOMContentLoaded", () => {
         document.querySelectorAll('.input-cantidad').forEach(input => {
             input.addEventListener('change', (e) => {
                 const index = e.target.dataset.index;
-                const nuevaCantidad = parseInt(e.target.value);
-                
-                if (nuevaCantidad > 0) {
-                    carrito[index].cantidad = nuevaCantidad;
-                    guardarCarrito();
-                    renderizarCarrito();
-                } else {
-                    e.target.value = 1; // Evitar cantidades negativas o cero
-                }
+                const nuevaCantidad = parseInt(e.target.value, 10);
+                // Fuera de rango: menos de 1 (o vacío) queda en 1 y más de 99 queda en 99, igual que en el
+                // servidor; así la pantalla, el subtotal y lo guardado coinciden siempre
+                carrito[index].cantidad = Math.min(CANTIDAD_MAXIMA, Math.max(1, nuevaCantidad || 1));
+                guardarCarrito();
+                renderizarCarrito();
             });
         });
 

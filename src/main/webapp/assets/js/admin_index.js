@@ -43,8 +43,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         tarjeta(r.productos, 'Productos en tu sucursal', 'productos.html');
         tarjeta(Admin.dinero(r.ventas), 'Ventas de tu sucursal');
         titulo.textContent = 'Qué administras en ' + r.sucursal;
-        li('Productos:', 'dar de alta prendas y accesorios en tu sucursal, modificarlos y darlos de baja (RF-09).');
-        li('Inventario:', 'existencias por talla de tu sucursal (RF-10).');
-        li('Pedidos:', 'ventas de tu sucursal y su estado: pendiente, listo para recoger, entregado o cancelado (RF-11).');
+        li('Productos:', 'dar de alta prendas y accesorios en tu sucursal, modificarlos y darlos de baja.');
+        li('Inventario:', 'existencias por talla de tu sucursal.');
+        li('Pedidos:', 'ventas de tu sucursal y su estado: pendiente, listo para recoger, entregado o cancelado.');
     }
 });

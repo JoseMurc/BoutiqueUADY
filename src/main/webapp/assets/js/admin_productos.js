@@ -76,6 +76,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         e.preventDefault();
         if (!Admin.validar(form)) { return; }
         if (parseFloat(form.precio.value) <= 0) { alert('El precio debe ser mayor a cero.'); form.precio.focus(); return; }
+        // Mismo límite que @MultipartConfig en AdminProductoServlet (5 MB)
+        const archivo = form.archivo.files[0];
+        if (archivo && archivo.size > 5 * 1024 * 1024) { alert('La imagen no debe pesar más de 5 MB.'); form.archivo.focus(); return; }
         const editar = form.accion.value === 'editar';
         if (await Admin.post('productos', new FormData(form), editar ? '¿Guardar los cambios del producto?' : '¿Dar de alta este producto en tu sucursal?')) {
             form.reset(); modoEditar(null); ajustarTallas(); cargar();

@@ -37,6 +37,7 @@ public class AdminProductoServlet extends AdminServletBase {
 
     private static final long serialVersionUID = 1L;
     private static final String MSG_OTRA_SUCURSAL = "Ese producto no está en tu sucursal.";
+    private static final String MSG_IMAGEN_GRANDE = "La imagen no debe pesar más de 5 MB.";
     private final ProductoAdminDAO dao = new ProductoAdminDAO();
     private final ProductoAdminService servicio = new ProductoAdminService();
     private final CategoriaDAO categoriaDAO = new CategoriaDAO();
@@ -67,8 +68,8 @@ public class AdminProductoServlet extends AdminServletBase {
 
     /**
      * Atiende el formulario de productos según {@code accion}: {@code crear}, {@code editar},
-     * {@code baja} o {@code alta_existente}. Responde 400 si faltan datos o la imagen no es
-     * JPG, PNG o WEBP, y 403 si el producto no está en la sucursal del administrador.
+     * {@code baja} o {@code alta_existente}. Responde 400 si faltan datos, la imagen no es
+     * JPG, PNG o WEBP o pesa más de 5 MB, y 403 si el producto no está en la sucursal del administrador.
      */
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
@@ -77,6 +78,14 @@ public class AdminProductoServlet extends AdminServletBase {
             return;
         }
         request.setCharacterEncoding("UTF-8");
+        // Si la imagen rebasa el límite de @MultipartConfig, Tomcat descarta todo el formulario
+        // y getParts() lanza IllegalStateException: se avisa el motivo real en lugar de "Acción no válida."
+        try {
+            request.getParts();
+        } catch (IllegalStateException e) {
+            error(response, HttpServletResponse.SC_BAD_REQUEST, MSG_IMAGEN_GRANDE);
+            return;
+        }
         String accion = param(request, "accion");
         try {
             if ("crear".equals(accion) || "editar".equals(accion)) {

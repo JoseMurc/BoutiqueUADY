@@ -18,7 +18,7 @@ public final class ConexionBD {
 
     private static final String URL = "jdbc:mysql://" + HOST + ":" + PUERTO + "/" + NOMBRE_BD
             + "?useUnicode=true&characterEncoding=UTF-8&useSSL=false"
-            + "&allowPublicKeyRetrieval=true&serverTimezone=UTC";
+            + "&allowPublicKeyRetrieval=true&connectionTimeZone=LOCAL";
 
     private ConexionBD() {
     }
