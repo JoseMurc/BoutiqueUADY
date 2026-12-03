@@ -1,0 +1,1 @@
+packageSearchIndex = [{"l":"All Packages","u":"allpackages-index.html"},{"l":"mx.uady.boutique.controller"},{"l":"mx.uady.boutique.dao"},{"l":"mx.uady.boutique.exception"},{"l":"mx.uady.boutique.filter"},{"l":"mx.uady.boutique.model"},{"l":"mx.uady.boutique.service"},{"l":"mx.uady.boutique.util"}];updateSearchResults();

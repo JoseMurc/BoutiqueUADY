@@ -19,6 +19,7 @@ public class CarritoService {
     /** Tallas permitidas; la cadena vacía es para productos sin talla (accesorios). */
     public static final List<String> TALLAS_VALIDAS = List.of("", "XS", "S", "M", "L", "XL", "2XL");
 
+    /** Piezas máximas de un mismo producto y talla en el carrito. */
     public static final int CANTIDAD_MAXIMA = 99;
     private static final int MAX_ID = 20;
     private static final int MAX_NOMBRE = 120;
@@ -29,15 +30,27 @@ public class CarritoService {
 
     private final CarritoDAO carritoDAO;
 
+    /** Crea el servicio con los DAO reales, conectados a MySQL. */
     public CarritoService() {
         this(new CarritoDAO());
     }
 
+    /**
+     * Crea el servicio con el DAO indicado (las pruebas usan uno en memoria).
+     *
+     * @param carritoDAO acceso a las tablas del carrito
+     */
     public CarritoService(CarritoDAO carritoDAO) {
         this.carritoDAO = carritoDAO;
     }
 
-    /** Carrito guardado del usuario. */
+    /**
+     * Carrito guardado del usuario, con nombre y precio leídos de la tabla de productos.
+     *
+     * @param idUsuario usuario con sesión
+     * @return líneas del carrito; lista vacía si no tiene
+     * @throws SQLException si falla la base de datos
+     */
     public List<ItemCarrito> obtener(int idUsuario) throws SQLException {
         carritoDAO.asegurarTabla();
         return carritoDAO.listar(idUsuario);
@@ -46,7 +59,9 @@ public class CarritoService {
     /**
      * Reemplaza el carrito del usuario con los datos recibidos (ya limpiados y validados).
      *
-     * @param datos lista de productos tal como llegó en el JSON
+     * @param idUsuario usuario con sesión
+     * @param datos     lista de productos tal como llegó en el JSON
+     * @throws SQLException si falla la base de datos
      */
     public void guardar(int idUsuario, List<?> datos) throws SQLException {
         carritoDAO.asegurarTabla();
@@ -56,6 +71,12 @@ public class CarritoService {
     /**
      * Valida y limpia cada producto: descarta los inválidos, limita la cantidad a 99 y suma
      * las líneas repetidas (mismo producto y misma talla).
+     * <p>
+     * Se descarta una línea si no tiene id o nombre, si el precio es negativo, si la cantidad
+     * es menor a 1 o si la talla no está en {@link #TALLAS_VALIDAS}.
+     *
+     * @param datos lista tal como llegó en el JSON; los elementos que no son objetos se ignoran
+     * @return líneas válidas, en el orden en que llegaron
      */
     public static List<ItemCarrito> limpiar(List<?> datos) {
         Map<String, ItemCarrito> limpios = new LinkedHashMap<>();
@@ -94,7 +115,14 @@ public class CarritoService {
     }
 
     // ---------- conversiones tolerantes (el JSON viene del navegador) ----------
+    // Convierten cualquier valor del JSON igual que los casts (string), (float) e (int) de PHP,
+    // para que el carrito se comporte igual que en carrito_api.php: un valor raro se vuelve
+    // "" o 0 y la línea se descarta en limpiar(), en lugar de provocar un error.
 
+    /**
+     * Convierte un valor del JSON a texto; los números enteros se escriben sin decimales
+     * (Gson lee todos los números como {@code double}, así {@code 3.0} vuelve a ser {@code "3"}).
+     */
     static String aTexto(Object valor) {
         if (valor == null) {
             return "";
@@ -115,6 +143,10 @@ public class CarritoService {
         return "";
     }
 
+    /**
+     * Convierte un valor del JSON a número; de un texto toma el número inicial
+     * ({@code "12abc"} → 12) y si no hay número devuelve 0.
+     */
     static double aDecimal(Object valor) {
         if (valor instanceof Number) {
             return ((Number) valor).doubleValue();
@@ -135,6 +167,7 @@ public class CarritoService {
         return 0;
     }
 
+    /** Convierte un valor del JSON a entero, truncando decimales y limitando al rango de {@code int}. */
     static int aEntero(Object valor) {
         double d = aDecimal(valor);
         if (Double.isNaN(d)) {

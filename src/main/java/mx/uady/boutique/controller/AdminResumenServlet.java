@@ -16,7 +16,13 @@ import mx.uady.boutique.model.ResumenVentas;
 import mx.uady.boutique.model.Sucursal;
 import mx.uady.boutique.util.JsonUtil;
 
-/** GET /api/admin/resumen : datos del inicio del panel según el rol. */
+/**
+ * GET /api/admin/resumen : datos de la página de inicio del panel según el rol.
+ * <ul>
+ *   <li>Principal: ventas y pendientes de toda la tienda, administradores activos y resumen por sucursal.</li>
+ *   <li>Sucursal: ventas por estado, productos y filas agotadas de su sucursal.</li>
+ * </ul>
+ */
 @WebServlet("/api/admin/resumen")
 public class AdminResumenServlet extends AdminServletBase {
 
@@ -25,6 +31,7 @@ public class AdminResumenServlet extends AdminServletBase {
     private final SucursalDAO sucursalDAO = new SucursalDAO();
     private final AdministradorDAO administradorDAO = new AdministradorDAO();
 
+    /** Arma el resumen que corresponde al rol del administrador con sesión. */
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {

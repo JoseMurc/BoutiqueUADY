@@ -13,12 +13,25 @@ import mx.uady.boutique.controller.AdminSesion;
 import mx.uady.boutique.util.JsonUtil;
 
 /**
- * Protege las APIs del panel (/api/admin/*): requieren sesión de administrador.
- * La única excepción es /api/admin/sesion, que atiende la llave y el login del panel.
+ * Protege las APIs del panel ({@code /api/admin/*}): requieren sesión de administrador.
+ * <p>
+ * La única ruta libre es {@code /api/admin/sesion}, que atiende la llave y el login del panel.
+ * El filtro solo revisa que haya sesión; el rol (principal o de sucursal) lo revisa cada
+ * servlet con {@code AdminServletBase.exigirPrincipal} y {@code exigirSucursal}.
  */
 @WebFilter(urlPatterns = {"/api/admin/*"})
 public class AdminFilter implements Filter {
 
+    /**
+     * Deja pasar la petición si va a {@code /api/admin/sesion} o si hay sesión de administrador;
+     * si no, responde 401 con {@code {"error": "Sin sesion de administrador"}}.
+     *
+     * @param req   petición
+     * @param res   respuesta
+     * @param chain cadena de filtros que continúa hacia el servlet
+     * @throws IOException      si no se puede escribir la respuesta
+     * @throws ServletException si falla el servlet de destino
+     */
     @Override
     public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain)
             throws IOException, ServletException {

@@ -37,6 +37,10 @@ public class AdminSucursalServlet extends AdminServletBase {
     private final PedidoAdminDAO pedidoDAO = new PedidoAdminDAO();
     private final AdministradorDAO administradorDAO = new AdministradorDAO();
 
+    /**
+     * Sin parámetros, lista las sucursales con su resumen; con {@code id}, devuelve el detalle de
+     * consulta de una sucursal. Responde 400 si el id no es número y 404 si la sucursal no existe.
+     */
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -97,6 +101,10 @@ public class AdminSucursalServlet extends AdminServletBase {
         JsonUtil.enviar(response, HttpServletResponse.SC_OK, m);
     }
 
+    /**
+     * Crea, activa o desactiva una sucursal según {@code accion}. Responde 400 si falta el nombre,
+     * el enlace no empieza con {@code https://} o el nombre ya existe.
+     */
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {

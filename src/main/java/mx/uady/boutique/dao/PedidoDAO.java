@@ -15,10 +15,18 @@ import mx.uady.boutique.model.Sucursal;
  * Acceso a las tablas {@code pedidos} y {@code detalle_pedido}.
  * Los métodos que reciben una {@link Connection} trabajan dentro de la transacción
  * que abre {@code PedidoService} al confirmar un pedido.
+ * Todos lanzan {@link SQLException} si falla la consulta.
  */
 public class PedidoDAO {
 
-    /** Pedido con sus renglones y los datos de su sucursal; solo si pertenece al usuario, si no null. */
+    /**
+     * Pedido con sus renglones y los datos de su sucursal, solo si pertenece al usuario.
+     * Así un usuario no puede ver el pedido de otro cambiando el id en la URL.
+     *
+     * @param idPedido  ID global del pedido
+     * @param idUsuario usuario con sesión
+     * @return el pedido, o {@code null} si no existe o es de otro usuario
+     */
     public Pedido buscarDeUsuario(int idPedido, int idUsuario) throws SQLException {
         String sql = "SELECT p.id_pedido, p.numero_usuario, p.id_usuario, CONCAT(u.nombre, ' ', u.apellidos) AS cliente, "
                 + "p.fecha, p.total, p.estado, s.id_sucursal, s.nombre, s.campus, s.direccion, s.url_mapa, "
@@ -52,7 +60,12 @@ public class PedidoDAO {
         }
     }
 
-    /** Pedidos del usuario, el más reciente primero (sin renglones). */
+    /**
+     * Pedidos del usuario, el más reciente primero (sin renglones), para Mis pedidos.
+     *
+     * @param idUsuario usuario con sesión
+     * @return historial de pedidos
+     */
     public List<Pedido> listarDeUsuario(int idUsuario) throws SQLException {
         String sql = "SELECT p.id_pedido, p.numero_usuario, p.id_sucursal, s.nombre, p.fecha, p.total, p.estado "
                 + "FROM pedidos p JOIN sucursales s ON s.id_sucursal = p.id_sucursal "
@@ -82,6 +95,10 @@ public class PedidoDAO {
     /**
      * Siguiente número de pedido personal del usuario (1 si es su primer pedido).
      * Bloquea los pedidos del usuario hasta el fin de la transacción para no repetir el número.
+     *
+     * @param con       conexión de la transacción del pedido
+     * @param idUsuario usuario que confirma el pedido
+     * @return {@code MAX(numero_usuario) + 1} de sus pedidos
      */
     public int siguienteNumeroDeUsuario(Connection con, int idUsuario) throws SQLException {
         try (PreparedStatement ps = con.prepareStatement(
@@ -93,7 +110,13 @@ public class PedidoDAO {
         }
     }
 
-    /** Inserta el pedido y sus renglones; devuelve el ID global generado. */
+    /**
+     * Inserta el pedido y sus renglones dentro de la transacción del pedido.
+     *
+     * @param con    conexión de la transacción del pedido
+     * @param pedido pedido con usuario, número personal, sucursal, total, estado y renglones
+     * @return el ID global generado por {@code AUTO_INCREMENT}
+     */
     public int insertar(Connection con, Pedido pedido) throws SQLException {
         int idPedido;
         try (PreparedStatement ps = con.prepareStatement("INSERT INTO pedidos "

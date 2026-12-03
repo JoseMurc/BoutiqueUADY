@@ -38,7 +38,10 @@ public class CarritoServlet extends HttpServlet {
         leer(response, SesionUtil.idUsuario(request));
     }
 
-    /** POST: reemplaza el carrito del usuario con el JSON recibido. */
+    /**
+     * POST: reemplaza el carrito del usuario con el JSON recibido (una lista de líneas).
+     * Responde {@code {ok: true}}, o 400 si el cuerpo no es una lista JSON.
+     */
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {

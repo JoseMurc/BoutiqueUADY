@@ -8,8 +8,15 @@ import java.util.ArrayList;
 import java.util.List;
 import mx.uady.boutique.model.Categoria;
 
+/** Acceso a la tabla {@code categorias}, que usa el formulario de productos del panel. */
 public class CategoriaDAO {
 
+    /**
+     * Todas las categorías, en orden de id.
+     *
+     * @return lista de categorías
+     * @throws SQLException si falla la consulta
+     */
     public List<Categoria> listar() throws SQLException {
         List<Categoria> lista = new ArrayList<>();
         String sql = "SELECT id_categoria, nombre FROM categorias ORDER BY id_categoria";

@@ -28,6 +28,19 @@ public class LoginServlet extends HttpServlet {
     private final AutenticacionService servicio = new AutenticacionService();
     private final AdminAutenticacionService adminServicio = new AdminAutenticacionService();
 
+    /**
+     * Inicia sesión con {@code correo} y {@code password}.
+     * <ul>
+     *   <li>Si ya hay sesión, solo pide redirigir al catálogo.</li>
+     *   <li>Si son de la cuenta llave, deja la marca del paso 1 y pide ir a {@code admin/login.html}.</li>
+     *   <li>Si son de un cliente, crea la sesión con un id nuevo y la cookie del saludo.</li>
+     * </ul>
+     * Si los datos son incorrectos responde 200 con {@code ok: false} y el mensaje, que el navegador muestra.
+     *
+     * @param request  petición con los campos del formulario
+     * @param response respuesta JSON {@code {ok, mensaje, redirigir}}
+     * @throws IOException si no se puede escribir la respuesta
+     */
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
         request.setCharacterEncoding("UTF-8");

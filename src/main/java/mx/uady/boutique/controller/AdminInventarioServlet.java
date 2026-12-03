@@ -29,6 +29,10 @@ public class AdminInventarioServlet extends AdminServletBase {
     private static final List<String> TALLAS_VALIDAS = Arrays.asList("", "XS", "S", "M", "L", "XL", "2XL");
     private final InventarioAdminDAO dao = new InventarioAdminDAO();
 
+    /**
+     * Devuelve el inventario por talla de la sucursal del administrador.
+     * Responde 403 si quien pide no es administrador de sucursal.
+     */
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -46,6 +50,11 @@ public class AdminInventarioServlet extends AdminServletBase {
         }
     }
 
+    /**
+     * Guarda varias existencias a la vez ({@code guardar}) o agrega una talla a un producto
+     * ({@code agregar}). Responde 400 si los datos no son válidos y 403 si el producto no está
+     * en la sucursal del administrador.
+     */
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {

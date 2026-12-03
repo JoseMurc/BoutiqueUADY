@@ -21,6 +21,14 @@ public class SesionServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
 
+    /**
+     * Responde {@code {autenticado, nombre}} y crea o borra la cookie del saludo para que
+     * coincida con la sesión del servidor.
+     *
+     * @param request  petición
+     * @param response respuesta JSON
+     * @throws IOException si no se puede escribir la respuesta
+     */
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
         Map<String, Object> datos = new LinkedHashMap<>();

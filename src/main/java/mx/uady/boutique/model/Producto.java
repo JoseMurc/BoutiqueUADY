@@ -3,14 +3,17 @@ package mx.uady.boutique.model;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Producto del catálogo (tabla {@code productos}) con su disponibilidad por sucursal y talla. */
 public class Producto {
 
     private int id;
     private String nombre;
     private String descripcion;
     private double precio;
+    /** Ruta relativa de la imagen dentro de la aplicación, por ejemplo {@code fotos boutique/playera.jpg}. */
     private String imagen;
     private int idCategoria;
+    /** Nombre de la categoría, leído con un JOIN para mostrarlo sin otra consulta. */
     private String categoria;
     private List<Disponibilidad> disponibilidad = new ArrayList<>();
 

@@ -1,7 +1,7 @@
 package mx.uady.boutique.model;
 
 /**
- * Representa un registro de la tabla {@code usuarios}.
+ * Cliente de la tienda (tabla {@code usuarios}).
  */
 public class Usuario {
 
@@ -9,12 +9,23 @@ public class Usuario {
     private String nombre;
     private String apellidos;
     private String correo;
+    /** Hash BCrypt de la contraseña; la contraseña en texto plano nunca se guarda. */
     private String passwordHash;
     private String telefono;
 
     public Usuario() {
     }
 
+    /**
+     * Crea un usuario con todos sus datos.
+     *
+     * @param idUsuario    identificador del usuario
+     * @param nombre       nombre
+     * @param apellidos    apellidos
+     * @param correo       correo con el que inicia sesión
+     * @param passwordHash hash BCrypt de la contraseña
+     * @param telefono     teléfono, opcional
+     */
     public Usuario(int idUsuario, String nombre, String apellidos, String correo,
                    String passwordHash, String telefono) {
         this.idUsuario = idUsuario;

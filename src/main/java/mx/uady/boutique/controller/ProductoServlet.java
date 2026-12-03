@@ -24,6 +24,10 @@ public class ProductoServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
     private final CatalogoService servicio = new CatalogoService();
 
+    /**
+     * Con el parámetro {@code id} envía el detalle del producto; sin él, la lista filtrada
+     * por {@code sucursal} y {@code talla}.
+     */
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {

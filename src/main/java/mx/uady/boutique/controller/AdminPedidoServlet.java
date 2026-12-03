@@ -26,6 +26,10 @@ public class AdminPedidoServlet extends AdminServletBase {
     private final PedidoAdminDAO pedidoDAO = new PedidoAdminDAO();
     private final ReporteDAO reporteDAO = new ReporteDAO();
 
+    /**
+     * Devuelve el resumen de ventas y los pedidos de la sucursal; el parámetro opcional
+     * {@code estado} filtra por estado (si no es válido se ignora).
+     */
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -46,6 +50,10 @@ public class AdminPedidoServlet extends AdminServletBase {
         }
     }
 
+    /**
+     * Cambia el estado de un pedido de la sucursal. Responde 400 si el estado no es válido
+     * o si el pedido no se puede cambiar (no existe, es de otra sucursal o ya fue entregado).
+     */
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {

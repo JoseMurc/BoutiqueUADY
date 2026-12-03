@@ -1,9 +1,16 @@
 package mx.uady.boutique.model;
 
+/**
+ * Renglón de un pedido (tabla {@code detalle_pedido}).
+ * <p>
+ * Guarda el precio unitario del momento de la compra, para que el historial y el comprobante
+ * no cambien si después cambia el precio del producto.
+ */
 public class DetallePedido {
 
     private int idProducto;
     private String nombre;
+    /** Talla comprada; cadena vacía en accesorios y gorras, que no tienen talla. */
     private String talla;
     private int cantidad;
     private double precioUnitario;

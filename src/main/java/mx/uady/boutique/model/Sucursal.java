@@ -7,20 +7,29 @@ package mx.uady.boutique.model;
  */
 public class Sucursal {
 
+    /** Formas de pago que aceptan todas las sucursales, salvo que se capture otra. */
     public static final String PAGOS_PREDETERMINADOS = "Pagos en efectivo y tarjetas de débito o crédito";
 
     private int id;
     private String nombre;
     private String campus = "";
     private String direccion = "";
+    /** Enlace de Google Maps a la dirección; el carrito lo muestra como enlace, sin mapa incrustado. */
     private String urlMapa = "";
     private String horario = "";
     private String pagos = PAGOS_PREDETERMINADOS;
+    /** {@code false} = baja lógica: la sucursal ya no aparece en la tienda, pero sus pedidos se conservan. */
     private boolean activa = true;
 
     public Sucursal() {
     }
 
+    /**
+     * Crea una sucursal con su id y nombre; los demás datos quedan vacíos.
+     *
+     * @param id     identificador de la sucursal
+     * @param nombre nombre que ve el cliente, por ejemplo {@code "Principal CDU"}
+     */
     public Sucursal(int id, String nombre) {
         this.id = id;
         this.nombre = nombre;

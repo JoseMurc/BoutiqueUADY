@@ -11,12 +11,23 @@ import java.util.Map;
 import mx.uady.boutique.model.Disponibilidad;
 import mx.uady.boutique.model.InventarioProducto;
 
-/** Existencias por talla que captura el administrador de cada sucursal. */
+/**
+ * Existencias por talla que captura el administrador de cada sucursal (tabla {@code inventario}).
+ * <p>
+ * Todos los métodos usan {@link java.sql.PreparedStatement} y lanzan {@link java.sql.SQLException}
+ * si falla la consulta.
+ */
 public class InventarioAdminDAO {
 
+    /** Tallas de ropa que maneja la tienda, de la más chica a la más grande. */
     public static final String[] TALLAS = {"XS", "S", "M", "L", "XL", "2XL"};
 
-    /** Inventario de una sucursal agrupado por producto, con sus tallas en orden XS a 2XL. */
+    /**
+     * Inventario de una sucursal agrupado por producto, con sus tallas en orden XS a 2XL.
+     *
+     * @param idSucursal sucursal a consultar
+     * @return un elemento por producto, ordenados por nombre
+     */
     public List<InventarioProducto> inventarioDe(int idSucursal) throws SQLException {
         Map<Integer, InventarioProducto> porProducto = new LinkedHashMap<>();
         String sql = "SELECT p.id_producto, p.nombre, p.precio, p.activo, i.talla, i.existencias "
@@ -40,7 +51,13 @@ public class InventarioAdminDAO {
         return new ArrayList<>(porProducto.values());
     }
 
-    /** Guarda varias existencias (producto, talla, cantidad) de una sucursal en una sola transacción. */
+    /**
+     * Guarda varias existencias de una sucursal en una sola transacción: se guardan todas o ninguna.
+     * Las cantidades negativas se guardan como 0.
+     *
+     * @param idSucursal sucursal del administrador
+     * @param filas      producto, talla y cantidad de cada fila a guardar
+     */
     public void guardarExistencias(int idSucursal, List<Disponibilidad> filas) throws SQLException {
         try (Connection con = ConexionBD.obtenerConexion()) {
             con.setAutoCommit(false);
@@ -61,7 +78,14 @@ public class InventarioAdminDAO {
         }
     }
 
-    /** Crea o actualiza una fila de inventario. */
+    /**
+     * Crea o actualiza una fila de inventario (las cantidades negativas se guardan como 0).
+     *
+     * @param idProducto  producto
+     * @param idSucursal  sucursal
+     * @param talla       talla, o cadena vacía si el producto no maneja tallas
+     * @param existencias piezas disponibles
+     */
     public void guardarFila(int idProducto, int idSucursal, String talla, int existencias) throws SQLException {
         try (Connection con = ConexionBD.obtenerConexion();
              PreparedStatement ps = con.prepareStatement(
@@ -75,7 +99,13 @@ public class InventarioAdminDAO {
         }
     }
 
-    /** Crea en cero (si no existen) las filas de inventario de un producto en una sucursal. */
+    /**
+     * Crea en cero (si no existen) las filas de inventario de un producto en una sucursal.
+     *
+     * @param idProducto producto del catálogo
+     * @param idSucursal sucursal que lo va a ofrecer
+     * @param conTallas  {@code true} crea las tallas XS a 2XL; {@code false}, una sola fila sin talla
+     */
     public void crearFilasEnCero(int idProducto, int idSucursal, boolean conTallas) throws SQLException {
         try (Connection con = ConexionBD.obtenerConexion();
              PreparedStatement ps = con.prepareStatement(
@@ -89,6 +119,14 @@ public class InventarioAdminDAO {
         }
     }
 
+    /**
+     * Indica si la sucursal ofrece el producto, es decir, si tiene al menos una fila de inventario.
+     * Sirve para que un administrador no modifique productos de otra sucursal.
+     *
+     * @param idProducto producto
+     * @param idSucursal sucursal del administrador
+     * @return {@code true} si el producto está en la sucursal
+     */
     public boolean productoEnSucursal(int idProducto, int idSucursal) throws SQLException {
         try (Connection con = ConexionBD.obtenerConexion();
              PreparedStatement ps = con.prepareStatement(
@@ -101,7 +139,13 @@ public class InventarioAdminDAO {
         }
     }
 
-    /** Baja en la sucursal: quita el inventario del producto solo en esa sucursal. */
+    /**
+     * Baja en la sucursal: quita el inventario del producto solo en esa sucursal.
+     * El producto sigue en el catálogo de las demás sucursales y en los pedidos anteriores.
+     *
+     * @param idProducto producto a quitar
+     * @param idSucursal sucursal del administrador
+     */
     public void quitarProductoDeSucursal(int idProducto, int idSucursal) throws SQLException {
         try (Connection con = ConexionBD.obtenerConexion();
              PreparedStatement ps = con.prepareStatement(

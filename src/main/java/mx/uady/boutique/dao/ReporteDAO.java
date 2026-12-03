@@ -10,10 +10,19 @@ import mx.uady.boutique.model.EstadoPedido;
 import mx.uady.boutique.model.ProductoVendido;
 import mx.uady.boutique.model.ResumenVentas;
 
-/** Reportes del panel de administración: ventas por estado, agotados y más vendidos. */
+/**
+ * Reportes del panel de administración: ventas por estado, agotados y más vendidos.
+ * <p>
+ * Todos los métodos lanzan {@link SQLException} si falla la consulta.
+ */
 public class ReporteDAO {
 
-    /** Pedidos por estado y ventas (sin cancelados). {@code idSucursal = 0} = todas. */
+    /**
+     * Pedidos por estado y total vendido (sin cancelados).
+     *
+     * @param idSucursal sucursal a consultar; 0 = todas las sucursales
+     * @return resumen con todos los estados, aunque tengan 0 pedidos
+     */
     public ResumenVentas resumenVentas(int idSucursal) throws SQLException {
         ResumenVentas resumen = new ResumenVentas();
         String sql = "SELECT estado, COUNT(*), SUM(total) FROM pedidos "
@@ -38,10 +47,22 @@ public class ReporteDAO {
         return resumen;
     }
 
+    /**
+     * Cuenta las filas de inventario agotadas (existencias en 0) de una sucursal.
+     *
+     * @param idSucursal sucursal a consultar
+     * @return número de combinaciones producto/talla agotadas
+     */
     public int contarAgotados(int idSucursal) throws SQLException {
         return contar("SELECT COUNT(*) FROM inventario WHERE id_sucursal = ? AND existencias = 0", idSucursal);
     }
 
+    /**
+     * Cuenta los productos activos que ofrece una sucursal.
+     *
+     * @param idSucursal sucursal a consultar
+     * @return número de productos distintos con inventario en la sucursal
+     */
     public int contarProductosDeSucursal(int idSucursal) throws SQLException {
         return contar("SELECT COUNT(DISTINCT i.id_producto) FROM inventario i JOIN productos p ON p.id_producto = i.id_producto "
                 + "WHERE i.id_sucursal = ? AND p.activo = 1", idSucursal);
@@ -57,7 +78,12 @@ public class ReporteDAO {
         }
     }
 
-    /** Diez productos más vendidos de una sucursal (sin cancelados). */
+    /**
+     * Diez productos más vendidos de una sucursal (sin pedidos cancelados).
+     *
+     * @param idSucursal sucursal a consultar
+     * @return productos ordenados por unidades vendidas, de mayor a menor
+     */
     public List<ProductoVendido> masVendidos(int idSucursal) throws SQLException {
         List<ProductoVendido> lista = new ArrayList<>();
         String sql = "SELECT pr.nombre, SUM(d.cantidad), SUM(d.cantidad * d.precio_unitario) "

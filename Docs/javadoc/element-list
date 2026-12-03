@@ -1,0 +1,7 @@
+mx.uady.boutique.controller
+mx.uady.boutique.dao
+mx.uady.boutique.exception
+mx.uady.boutique.filter
+mx.uady.boutique.model
+mx.uady.boutique.service
+mx.uady.boutique.util
