@@ -44,7 +44,7 @@ public class AdminAdministradorServlet extends AdminServletBase {
             JsonUtil.enviar(response, HttpServletResponse.SC_OK, m);
         } catch (SQLException e) {
             log("Error al leer administradores", e);
-            error(response, 500, "No se pudieron cargar los administradores.");
+            error(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "No se pudieron cargar los administradores.");
         }
     }
 
@@ -68,13 +68,13 @@ public class AdminAdministradorServlet extends AdminServletBase {
                 String password = texto(json, "password");
                 int idSucursal = entero(json, "idSucursal");
                 if (nombre.isEmpty() || correo.isEmpty() || password.isEmpty() || idSucursal <= 0) {
-                    error(response, 400, "Todos los campos son obligatorios.");
+                    error(response, HttpServletResponse.SC_BAD_REQUEST, "Todos los campos son obligatorios.");
                 } else if (!Validador.esCorreoValido(correo)) {
-                    error(response, 400, "El correo no es válido.");
+                    error(response, HttpServletResponse.SC_BAD_REQUEST, "El correo no es válido.");
                 } else if (!Validador.esPasswordValida(password)) {
-                    error(response, 400, Validador.MSG_PASSWORD_CORTA);
+                    error(response, HttpServletResponse.SC_BAD_REQUEST, Validador.MSG_PASSWORD_CORTA);
                 } else if (dao.buscarPorCorreo(correo) != null) {
-                    error(response, 400, "Ese correo ya tiene una cuenta de administrador.");
+                    error(response, HttpServletResponse.SC_BAD_REQUEST, "Ese correo ya tiene una cuenta de administrador.");
                 } else {
                     dao.crearDeSucursal(nombre, correo, PasswordUtil.cifrar(password), idSucursal);
                     ok(response, "Cuenta creada. " + correo + " ya puede entrar como administrador de sucursal.");
@@ -87,17 +87,17 @@ public class AdminAdministradorServlet extends AdminServletBase {
             } else if ("password".equals(accion)) {
                 String password = texto(json, "password");
                 if (!Validador.esPasswordValida(password)) {
-                    error(response, 400, Validador.MSG_PASSWORD_CORTA);
+                    error(response, HttpServletResponse.SC_BAD_REQUEST, Validador.MSG_PASSWORD_CORTA);
                 } else {
                     dao.cambiarPassword(entero(json, "id"), PasswordUtil.cifrar(password));
                     ok(response, "Contraseña actualizada.");
                 }
             } else {
-                error(response, 400, "Acción no válida.");
+                error(response, HttpServletResponse.SC_BAD_REQUEST, "Acción no válida.");
             }
         } catch (SQLException e) {
             log("Error al guardar administrador", e);
-            error(response, 500, "No se pudo guardar.");
+            error(response, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "No se pudo guardar.");
         }
     }
 }

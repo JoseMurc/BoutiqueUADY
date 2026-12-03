@@ -1,6 +1,7 @@
 package mx.uady.boutique.util;
 
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -15,7 +16,8 @@ import java.util.Map;
  */
 public final class JsonUtil {
 
-    private static final Gson GSON = new Gson();
+    /** Las fechas se envían como {@code dd/MM/yyyy HH:mm}, el formato que se muestra en Mis pedidos. */
+    private static final Gson GSON = new GsonBuilder().setDateFormat("dd/MM/yyyy HH:mm").create();
 
     private JsonUtil() {
     }

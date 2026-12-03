@@ -496,6 +496,9 @@ main {
     color: #000;
 }
 
+/* Mis pedidos: en pantallas angostas la tabla se desplaza dentro de su contenedor, no la página */
+#lista-pedidos { overflow-x: auto; }
+
 .tabla-carrito {
     width: 100%;
     border-collapse: collapse;
